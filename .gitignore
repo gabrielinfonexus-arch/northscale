@@ -46,3 +46,8 @@ next-env.d.ts
 /test-results
 /playwright-report
 /tests/e2e/.auth
+
+# built artifact page (node artifact/build.mjs)
+/artifact/dist
+/artifact/.seed
+/artifact/.media

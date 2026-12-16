@@ -5,3 +5,4 @@ prisma/migrations
 package-lock.json
 test-results
 playwright-report
+artifact/dist

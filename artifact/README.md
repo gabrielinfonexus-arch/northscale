@@ -1,0 +1,18 @@
+# NorthScale Dashboard (Meta) - Claude artifact
+
+Hand-made artifact app (one HTML file) published on claude.ai. It reads Meta Ads **read only** through the
+viewer's "Facebook MCP - Meta Ads" connector (capability `mcp`) and keeps everything in the viewer's
+private db subtree `data/users/{id}/...`.
+
+- Live page: https://claude.ai/artifact/JzhUa6kjTQFN5xN5ThE5Yg (private to the owner)
+- Build: `node artifact/build.mjs` -> `artifact/dist/index.html` (inline CSS + JS, no libraries)
+- Tests: `node artifact/test/run.mjs` (metrics, status rules); `NODE_PATH=$(npm root -g) node artifact/test/look.mjs` (renders with `test/mock.js`, a stand-in runtime that is never shipped)
+- Media: `artifact/media-pipeline.py <dir>` downloads ad media (URLs read with ads_get_ad_videos / ads_get_creatives), compresses and makes thumbnails; Claude then uploads them with `upload_asset` and writes `media/items/{creative_id}` in the db.
+
+Source files in `src/` are concatenated in name order. `00-util` (safe HTML, formats, dates), `01-metrics`
+(single definition of every metric), `02-status` (status rules), `03-db`, `04-meta` (connector layer; only
+read tools), `05-state` (cache, periods, scheduler), `06-ui`, `07-app` (routing by #hash), then one file per
+screen, `50-later` (placeholders) and `99-boot`.
+
+Declared capabilities: mcp (8 read tools), db, user, sample (images), assets, dictation, downloads, ui (claims all).
+Nothing in this artifact writes to Meta.

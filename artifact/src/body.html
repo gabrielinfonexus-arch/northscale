@@ -1,0 +1,55 @@
+<body>
+<div id="app">
+<aside id="side" aria-label="Navegação principal">
+  <a class="brand" href="#visao-geral" aria-label="NorthScale, ir para a Visão Geral">
+    <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--brand)"/><path d="M9 23V9l14 14V9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>NorthScale</span>
+  </a>
+  <nav id="nav">
+    <p class="grp">Overview</p>
+    <a href="#watchdog" data-nav="watchdog"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>Watchdog</span><b class="nbadge" id="nb-watchdog" hidden></b></a>
+    <a href="#hive-mind" data-nav="hive-mind"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Hive-Mind</span></a>
+    <a href="#visao-geral" data-nav="dashboard"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></a>
+    <a href="#data" data-nav="data"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M12 3v18"/></svg><span>Data</span></a>
+    <a href="#ad-builder" data-nav="ad-builder"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 12h8M12 8v8"/></svg><span>Ad Builder</span></a>
+    <a href="#chart-notes" data-nav="chart-notes"><svg viewBox="0 0 24 24"><path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5z"/><path d="M15 3v6h6"/></svg><span>Chart Notes</span></a>
+    <a href="#targets" data-nav="targets"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg><span>Targets</span></a>
+    <a href="#pnl" data-nav="pnl"><svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span>P&amp;L</span></a>
+    <a href="#ai-insights" data-nav="ai-insights"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2z"/></svg><span>AI Insights</span></a>
+    <p class="grp">Manage</p>
+    <a href="#clients" data-nav="clients"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Clients</span></a>
+    <a href="#sync-status" data-nav="sync-status"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg><span>Sync Status</span><b class="nbadge" id="nb-sync" hidden></b></a>
+    <a href="#sync-overview" data-nav="sync-overview"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Sync Overview</span></a>
+    <a href="#billing" data-nav="billing"><svg viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg><span>Billing</span></a>
+    <p class="grp">Settings</p>
+    <a href="#team-members" data-nav="team-members"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg><span>Team Members</span></a>
+    <a href="#client-viewers" data-nav="client-viewers"><svg viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>Client Viewers</span></a>
+    <p class="grp">Help</p>
+    <a href="#help" data-nav="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg><span>Help</span></a>
+  </nav>
+  <div class="side-foot">
+    <label for="themeSel">Tema</label>
+    <select id="themeSel" class="sel sel-sm">
+      <option value="auto">Automático</option>
+      <option value="light">Claro</option>
+      <option value="dark">Escuro</option>
+    </select>
+    <p class="muted small" id="sideNote">Só leitura no Meta. Nenhum anúncio é criado ou alterado por este painel.</p>
+  </div>
+</aside>
+<div id="main">
+  <header id="top">
+    <button id="menuBtn" class="icon-btn" type="button" aria-label="Abrir o menu" aria-controls="side" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    <h1 id="title">Visão Geral</h1>
+    <div id="ctrls"></div>
+    <div class="claude-ctrls"><claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share></div>
+  </header>
+  <div id="banner" role="status" aria-live="polite"></div>
+  <main id="view" tabindex="-1"><p class="boot muted">Abrindo o painel...</p></main>
+</div>
+</div>
+<div id="shade" hidden></div>
+<div id="pop" hidden></div>
+<div id="modal" role="dialog" aria-modal="true" hidden></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="tip" role="tooltip" hidden></div>
