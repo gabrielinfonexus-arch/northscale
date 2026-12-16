@@ -66,10 +66,22 @@
         if (lvl === "adset") return { payload: { ad_entities: JSON.stringify(mk(3, (i) => ({ campaign_id: `campaign${i % 2}` }))) } };
         if (lvl === "ad") return { payload: { ad_entities: JSON.stringify(mk(4, (i) => ({ campaign_id: `campaign${i % 2}`, adset_id: `adset${i % 3}`, creative_id: `cr${i}`, video_play_actions: "1200", video_thruplay_watched_actions: "200", video_p25_watched_actions: "600", video_p50_watched_actions: "400", video_p75_watched_actions: "250", video_p95_watched_actions: "190", video_p100_watched_actions: "180" }))) } };
       }
-      if (tool === "ads_get_creatives") return { payload: { ad_creatives: input.creative_ids.map((c) => ({ id: c, object_type: "VIDEO", body: "Texto do anúncio", title: "Headline", call_to_action_type: "SHOP_NOW", link_url: "https://example.com", effective_object_story_id: "123_456" })) } };
+      if (tool === "ads_get_creatives") return { payload: { ad_creatives: input.creative_ids.map((c) => ({ id: c, object_type: "VIDEO", body: "Texto do anúncio", title: "Headline", call_to_action_type: "SHOP_NOW", link_url: "https://example.com", effective_object_story_id: "1021706131031753_456", page_id: "1021706131031753", instagram_user_id: "17841424587175775" })) } };
+      if (tool === "ads_get_ad_account_pages") return { payload: { pages: [{ page_id: "1021706131031753", page_name: "Lone Pouches", leadgen_tos_accepted: false }] } };
+      if (tool === "ads_get_ig_accounts") return { payload: input.cursor ? { ig_accounts: '[{"id":17841424587175775,"username":"lonepouches","page_id":1021706131031753}]', next_cursor: null } : { ig_accounts: '[{"id":17841404767100257,"username":"outra.conta","page_id":100564885598026}]', next_cursor: "C2" } };
       throw { code: "tool_error", message: "mock: tool not mocked " + tool };
     },
   };
   const user = { id: async () => "u_test", isOwner: async () => true, canEdit: async () => true, can: async () => true, me: async () => ({ id: "u_test", name: "Teste" }) };
-  window.claude = { use: async (n) => ({ db, user, mcp })[n] || null };
+  let up = 0;
+  const assets = { upload: async (blob) => { up++; const id = "asset" + up + "x".repeat(26 - String(up).length); return { id, url: "/_blob/" + id, sizeBytes: blob.size, contentType: blob.type }; }, list: async () => ({ assets: [], usage: {} }), delete: async () => ({ deleted: true }) };
+  const sample = async (input, o) => ({ text: '{"facts":[{"fact":"Six ingredients","url":"https://example.org/about"}],"offers":[],"warnings":[]}', truncated: false, sources: [{ url: "https://example.org/about", title: "About" }] });
+  sample.limits = async () => ({ maxPromptBytes: 262144, images: { maxCount: 4, maxInputBytes: 5e6, mediaTypes: ["image/jpeg", "image/png"] }, webSearch: true });
+  sample.json = async (input) => {
+    const s = typeof input === "string" ? input : input.map((x) => x.content).join("\n");
+    if (/Analyze ONE creative/.test(s)) return { persona: "homem 25-40 que usa pouch", angle: "ingredientes simples", concept: "usuário + transparência", hook: "Only six ingredients", onScreenText: "Only six ingredients", visualMessage: "lata na mão", stage: "TOF", confidence: "média", aiPersonSuspect: false, avatarPascal: "PouchUsers", anglePascal: "SimpleIngredients", flags: [], spokenChanges: [] };
+    if (/Write Meta ad copy/.test(s)) return { primary: ["P1 line\n\nP1 second — paragraph", "P2\n\nb", "P3\n\nc", "P4\n\nd", "P5\n\ne"], headlines: ["H1", "H2", "H3", "H4", "H5"], description: "Desc", claims: [{ claim: "Six ingredients", source: "https://example.org/about", status: "VERIFIED" }], flags: [] };
+    return {};
+  };
+  window.claude = { use: async (n) => ({ db, user, mcp, assets, sample })[n] || null };
 })();

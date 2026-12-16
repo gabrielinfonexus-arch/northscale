@@ -52,12 +52,12 @@ function parseRow(r, requested) {
 
 const parsePayload = (res) => {
   let p = res && res.payload !== undefined ? res.payload : res;
-  if (typeof p === "string") { try { p = JSON.parse(p); } catch { /* keep text */ } }
+  if (typeof p === "string") { try { p = jparse(p); } catch { /* keep text */ } }
   return p;
 };
 const entitiesOf = (p) => {
   let e = p && p.ad_entities;
-  if (typeof e === "string") { try { e = JSON.parse(e); } catch { e = []; } }
+  if (typeof e === "string") { try { e = jparse(e); } catch { e = []; } }
   return Array.isArray(e) ? e : [];
 };
 const RATE_RX = /rate.?limit|too many|throttl|request limit|reached.*limit|user request limit|#17\b|#4\b|#32\b|#613\b|80004|80000|call volume/i;

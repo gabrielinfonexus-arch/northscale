@@ -1,5 +1,30 @@
 /* NorthScale Dashboard (Meta) - utilities shared by every screen. */
 const NS = (window.NS = window.NS || {});
+// JSON.parse that keeps long integer ids (Instagram ids have 17 digits, past 2^53) as strings
+const quoteBigInts = (s) => {
+  let out = "", i = 0, inStr = false;
+  const n = s.length;
+  while (i < n) {
+    const ch = s[i];
+    if (inStr) {
+      if (ch === "\\") { out += ch + (s[i + 1] ?? ""); i += 2; continue; }
+      if (ch === '"') inStr = false;
+      out += ch; i++; continue;
+    }
+    if (ch === '"') { inStr = true; out += ch; i++; continue; }
+    if ((ch >= "0" && ch <= "9") || ch === "-") {
+      let j = i + 1;
+      while (j < n && "0123456789.eE+-".includes(s[j])) j++;
+      const tok = s.slice(i, j);
+      out += /^-?\d{16,}$/.test(tok) ? '"' + tok + '"' : tok;
+      i = j; continue;
+    }
+    out += ch; i++;
+  }
+  return out;
+};
+const jparse = (s) => JSON.parse(/\d{16}/.test(s) ? quoteBigInts(s) : s);
+NS.jparse = jparse;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 

@@ -3,7 +3,8 @@ const typing = () => {
   const a = document.activeElement;
   return a && $("#view").contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName);
 };
-const softRerender = () => { if (!typing() && !NS.modalOpen) route(); };
+// views with soft:false (the Ad Builder, Hive-Mind) keep their own state and never redraw for background reads
+const softRerender = () => { if (!typing() && !NS.modalOpen && !(current && current.soft === false)) route(); };
 
 bus.on("acc", (id) => { if (current && current.onAcc) current.onAcc(id); });
 bus.on("busy", (id) => { if (current && current.onAcc && !NS.modalOpen) current.onAcc(id); });

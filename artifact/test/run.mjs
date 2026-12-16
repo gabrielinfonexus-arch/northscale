@@ -73,4 +73,11 @@ t("compare: cpa down is good; threshold", () => { assert.equal(compare("cpa", 9,
 t("verdict cut: spend 2x goal without results", () => assert.equal(adVerdict(brad, { spend: 1000, leads: 0 }, 2000).k, "cut"));
 t("verdict win: share >=5% and cost under ceiling", () => assert.equal(adVerdict(mitch, { spend: 200, purchases: 10 }, 1000).k, "win"));
 t("money format pt-BR", () => assert.equal(fmt.money(1234.5, "USD").replace(/\s/g, " "), "US$ 1.234,50"));
+t("jparse keeps 17-digit ids exact and leaves strings alone", () => {
+  const o = NS.jparse('{"a":[{"id":17841424587175775,"page_id":1021706131031753,"n":"x 12345678901234567 \\" y","v":-1.5}]}');
+  assert.equal(o.a[0].id, "17841424587175775");
+  assert.equal(o.a[0].page_id, "1021706131031753");
+  assert.equal(o.a[0].n, 'x 12345678901234567 " y');
+  assert.equal(o.a[0].v, -1.5);
+});
 console.log(`\n${n} checks passed`);
