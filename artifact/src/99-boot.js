@@ -26,7 +26,9 @@ bus.on("meta:queue", debounce(() => { if (currentKey === "visao-geral" && VIEWS[
       else if (info && info.error) { ST.loaded.accounts = true; bus.emit("accounts"); }
     });
     DB.watch("clients", (list) => { if (list) { ST.clients = list; bus.emit("clients"); } });
+    DB.watch("notes", (list) => { if (list) { ST.notes = list; bus.emit("notes"); } });
     await loadSavedReads();
+    wdLoad().catch(() => {});
     DB.getAll("media").then((m) => { NS.media = Object.fromEntries(m.map((x) => [x.id, x])); }).catch(() => {});
   } else {
     ST.loaded.accounts = true;

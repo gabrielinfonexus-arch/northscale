@@ -148,7 +148,7 @@ view("targets", {
     const rows = ST.accounts.map((a) => ({ a, st: statusOf(a) }));
     setHTML(el, h`<p class="lead-line">Metas de cada conta. Clique numa conta para editar. Salvar recalcula as cores na hora, sem reler o Meta.</p>
       <section class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Conta</th><th class="lft">Tipo</th><th class="lft">Meta</th><th class="lft">Última mudança</th><th>Status</th></tr></thead><tbody>
-      ${rows.map(({ a, st }) => { const lst = (a.targetsHistory || []).slice(-1)[0]; return h`<tr class="click" data-tg="${a.id}"><td class="lft"><b>${accLabel(a)}</b><div class="acc-sub">${a.client || ""}</div></td><td class="lft">${a.type === "ecommerce" ? "E-commerce" : "Lead gen"}</td><td class="lft small">${targetSummary(a)}</td><td class="lft small">${lst ? h`${fmtWhen(lst.at)}<br><span class="muted">${lst.source || ""}</span>` : "-"}</td><td>${pill(st)}</td></tr>`; })}
+      ${rows.map(({ a, st }) => { const lst = (a.targetsHistory || []).slice(-1)[0]; return h`<tr class="click" data-tg="${a.id}"><td class="lft"><b>${accLabel(a)}</b><div class="acc-sub">${a.client || ""}</div></td><td class="lft nowrap">${a.type === "ecommerce" ? "E-commerce" : "Lead gen"}</td><td class="lft small">${targetSummary(a)}</td><td class="lft small">${lst ? h`${fmtWhen(lst.at)}<br><span class="muted">${lst.source || ""}</span>` : "-"}</td><td>${pill(st)}</td></tr>`; })}
       </tbody></table></div></section>`);
     el.onclick = (e) => {
       const r = e.target.closest("[data-tg]");
