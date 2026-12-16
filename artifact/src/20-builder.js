@@ -147,6 +147,7 @@ Attached images: ${imgs.length ? (files[0].type === "video" ? "frames of the vid
 Rules: use only what you see, the file names and the brief. Never invent product facts, offers, prices, reviews, results or numbers. When something is missing write [MISSING: what]. A spoken fact is not a verified fact. If a person on screen looks AI generated, set aiPersonSuspect true (do not decide the AI declaration). Stage: TOF (problem/avatar, new people), BOF (answers one objection for people who already want it), RET (pure discount, bundle, upsell, for existing customers).
 Reply with ONLY this JSON (labels in simple Portuguese; quotes from the creative stay in its own language):
 {"persona":"situação ou problema, quem, idade ou lugar opcional","angle":"principal razão para comprar","concept":"avatar + ângulo","hook":"texto na tela dos primeiros segundos, literal, ou [MISSING: hook falado]","onScreenText":"","visualMessage":"","stage":"TOF|BOF|RET","confidence":"alta|média|baixa","aiPersonSuspect":false,"avatarPascal":"DuasAQuatroPalavras","anglePascal":"DuasAQuatroPalavras","flags":["..."],"spokenChanges":["o que o briefing falado mudou, se mudou"]}`;
+  NS.aiUse("builder");
   const res = await sample.json(prompt, { images: imgs.length ? imgs : undefined, modelTier: "default", cache: false });
   return res && typeof res === "object" ? res : {};
 }
@@ -155,6 +156,7 @@ async function researchSite(lot, acc) {
   const lim = await sample.limits().catch(() => ({}));
   if (!lim.webSearch) throw { code: "no_search", message: "A pesquisa na web não está disponível nesta visualização." };
   const site = lot.brief.link || (acc.domain ? "https://" + acc.domain : "");
+  NS.aiUse("builder");
   const res = await sample(`Research the official website ${site} of the brand behind the Meta ad account "${accLabel(acc)}". Collect only facts stated on the official site: what it sells or does, products and services, current offers (price, discount, free shipping thresholds, guarantees, trial or free call), specs or ingredients, proof (reviews, cases, numbers) and anything restricted. Every fact needs the exact URL where it appears. Do not use competitor sites or third-party claims as proof.
 Reply with ONLY JSON: {"facts":[{"fact":"...","url":"https://..."}],"offers":[{"offer":"...","url":"https://...","note":"date or condition"}],"warnings":["inconsistencies between pages, things to confirm"]}`, { webSearch: true, modelTier: "default", cache: false });
   let data = {};
@@ -175,6 +177,7 @@ Fact sheet from the official site, with sources: ${JSON.stringify((lot.facts && 
 Offers found on the site: ${JSON.stringify((lot.facts && lot.facts.offers) || []).slice(0, 2000)}
 Rules (all of them): exactly 5 primary texts, each with at least 2 paragraphs separated by a blank line, with 5 genuinely different approaches (1 direct benefit, 2 problem or challenge, 3 differentiation, 4 customer experience or proof, 5 aspirational or strategic), adapted to what the creative supports. Changing only the first sentence is not a variation. Paragraph 1 = hook tied to the creative (10 to 15 words), paragraph 2 = why it matters and how the brand solves it, paragraph 3 only with a real offer as CTA. Exactly 5 headlines, one message each, complementary to the text. Exactly 1 description that supports the offer or next step. One main angle. The persona qualifier must be in every variation, the description too. Precision beats persuasion: only claims supported by the creative, the fact sheet or the brief. Not verifiable = leave it out or mark it REQUIRES CONFIRMATION in the claims table. Never put an UNSUPPORTED claim in the copy. Never invent offers, prices, discounts, guarantees, urgency, scarcity, reviews or numbers. "Free" only if verified. No "you/your" sentence that leaves a negative impression about the reader. Never use em dash or en dash (use "-"), never semicolons. Plain bar language, start from the problem the person lives now, sell the final result.${skincare ? ' Skincare: use "fades the look of", "helps", never "cures", "erases", "whitens", "removes"; hooks in first person or neutral, never point at the viewer\'s skin flaw, no "your" tied to skin.' : ""}
 Reply with ONLY JSON: {"primary":["p1","p2","p3","p4","p5"],"headlines":["h1","h2","h3","h4","h5"],"description":"...","claims":[{"claim":"...","source":"exact source (URL, creative, brief)","status":"VERIFIED|PARTIALLY VERIFIED|REQUIRES CONFIRMATION|UNSUPPORTED"}],"flags":["..."]}`;
+  NS.aiUse("builder");
   const res = await sample.json(prompt, { modelTier: "default", cache: false });
   return res && typeof res === "object" ? res : {};
 }

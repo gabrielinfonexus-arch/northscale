@@ -59,6 +59,7 @@ view("conta", {
           <button class="btn" type="button" id="ac-period">${icon("refresh")}Atualizar este período</button>
           <button class="btn" type="button" id="ac-force">Forçar leitura desta conta</button>
           <a class="btn pri" href="#ad-builder" id="ac-ads">${icon("plus")}Adicionar novos anúncios</a>
+          <a class="btn" href="#hive-mind" id="ac-ask">Perguntar ao Hive-Mind</a>
         </div>
         <div class="target-strip"><span class="muted">Meta:</span><b>${targetSummary(acc)}</b>${acc.targets && acc.targets.volume && isNum(acc.targets.volume.min) && !acc.targets.volume.period ? h`<span class="chip warn">período da meta de volume a confirmar</span>` : ""}<span class="spacer"></span><a class="btn sm" href="#targets" id="ac-edit">Editar metas</a></div>
         <nav class="jump" aria-label="Atalhos"><a class="btn sm ghost" href="#conta-kpis" data-jump="ac-kpis">KPIs</a><a class="btn sm ghost" href="#conta-funil" data-jump="ac-funnel">Funil</a><a class="btn sm ghost" href="#conta-camp" data-jump="ac-tree">Campanhas</a></nav>
@@ -79,6 +80,7 @@ view("conta", {
       if (pc) { ST.ui.period = pc.dataset.period; saveUi(); bus.emit("period"); return; }
     };
     $("#ac-ads").onclick = (e) => { e.preventDefault(); ST.ui.builder = { accId: acc.id }; saveUi(); NS.go("ad-builder"); };
+    $("#ac-ask").onclick = (e) => { e.preventDefault(); NS.askAbout(acc.id); };
     $("#ac-edit").onclick = (e) => { e.preventDefault(); ST.ui.targets.accId = acc.id; saveUi(); NS.go("targets"); };
     $("#ac-period").onclick = async (e) => {
       const b = e.currentTarget;

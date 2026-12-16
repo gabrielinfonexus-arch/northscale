@@ -108,9 +108,10 @@ const compare = (key, cur, prev, thresholdPct = 2) => {
 const deltaHTML = (key, cur, prev, cur2, thr) => {
   const c = compare(key, cur, prev, thr);
   if (c.d === null) return h`<span class="dl flat" title="Sem base de comparação">-</span>`;
-  const ic = c.d > 0 ? "up" : c.d < 0 ? "down" : "flat";
+  const tiny = Math.abs(c.d) < 0.0005;
+  const ic = tiny ? "flat" : c.d > 0 ? "up" : "down";
   const label = c.tone === "good" ? "melhorou" : c.tone === "bad" ? "piorou" : "estável";
-  return h`<span class="dl ${c.tone}" title="${label}: antes ${mfmt(key, prev, cur2)}">${icon(ic)}${fmt.signedPct(c.d)}</span>`;
+  return h`<span class="dl ${c.tone}" title="${label}: antes ${mfmt(key, prev, cur2)}">${icon(ic)}${tiny ? fmt.pct(0, 1) : fmt.signedPct(c.d)}</span>`;
 };
 
 Object.assign(NS, { M, ADD, SERIES_KEYS, sumRows, resultsOf, mval, mfmt, compare, deltaHTML });

@@ -75,11 +75,26 @@
   const user = { id: async () => "u_test", isOwner: async () => true, canEdit: async () => true, can: async () => true, me: async () => ({ id: "u_test", name: "Teste" }) };
   let up = 0;
   const assets = { upload: async (blob) => { up++; const id = "asset" + up + "x".repeat(26 - String(up).length); return { id, url: "/_blob/" + id, sizeBytes: blob.size, contentType: blob.type }; }, list: async () => ({ assets: [], usage: {} }), delete: async () => ({ deleted: true }) };
-  const sample = async (input, o) => ({ text: '{"facts":[{"fact":"Six ingredients","url":"https://example.org/about"}],"offers":[],"warnings":[]}', truncated: false, sources: [{ url: "https://example.org/about", title: "About" }] });
+  const sample = async (input, o = {}) => {
+    window.__sampleCalls = (window.__sampleCalls || 0) + 1;
+    if (o.tools) {
+      window.__lastInput = input;
+      const t = o.tools.find((x) => x.name === "metricas_da_conta");
+      const out = await t.execute({ conta: "Lone Products 2", periodo: "yesterday" });
+      const t2 = o.tools.find((x) => x.name === "anuncios_acima_da_meta");
+      const out2 = await t2.execute({ periodo: "14d" });
+      window.__lastToolOut = [out, out2];
+      const text = "**ROAS " + (out.metricas ? out.metricas["ROAS"] : "-") + "** ontem.\n\n| Campanha | Gasto |\n|---|---|\n| A | " + (out.metricas ? out.metricas["Gasto"] : "-") + " |\n\n- item <img src=x onerror=\"window.__xss=1\">\n- dois\n\n[link](https://example.com) e [ruim](javascript:alert(1))";
+      if (o.onText) { o.onText({ text: "Thinking...", delta: "" }); await new Promise((r) => setTimeout(r, 60)); o.onText({ text: text.slice(0, 20), delta: "" }); await new Promise((r) => setTimeout(r, 60)); o.onText({ text, delta: "" }); }
+      return { text, truncated: false };
+    }
+    return { text: '{"facts":[{"fact":"Six ingredients","url":"https://example.org/about"}],"offers":[],"warnings":[]}', truncated: false, sources: [{ url: "https://example.org/about", title: "About" }] };
+  };
   sample.limits = async () => ({ maxPromptBytes: 262144, images: { maxCount: 4, maxInputBytes: 5e6, mediaTypes: ["image/jpeg", "image/png"] }, webSearch: true });
   sample.json = async (input) => {
     const s = typeof input === "string" ? input : input.map((x) => x.content).join("\n");
     if (/Analyze ONE creative/.test(s)) return { persona: "homem 25-40 que usa pouch", angle: "ingredientes simples", concept: "usuário + transparência", hook: "Only six ingredients", onScreenText: "Only six ingredients", visualMessage: "lata na mão", stage: "TOF", confidence: "média", aiPersonSuspect: false, avatarPascal: "PouchUsers", anglePascal: "SimpleIngredients", flags: [], spokenChanges: [] };
+    if (/AI Insights cards/.test(s)) { window.__insPrompt = s; return { cards: [{ account: "3865079910300378", severity: "atencao", title: "ROAS caiu — abaixo da meta; conferir", fact: "ROAS de 7 dias caiu.", cause: "CPM subiu.", confidence: "média", risk: "Gastar abaixo do breakeven.", action: "Conferir os anúncios com custo acima da meta.", metrics: ["roas", "cpa", "bogus"], window: "7d", campaign: "" }, { account: "999", severity: "critico", title: "conta que não existe" }] }; }
     if (/Write Meta ad copy/.test(s)) return { primary: ["P1 line\n\nP1 second — paragraph", "P2\n\nb", "P3\n\nc", "P4\n\nd", "P5\n\ne"], headlines: ["H1", "H2", "H3", "H4", "H5"], description: "Desc", claims: [{ claim: "Six ingredients", source: "https://example.org/about", status: "VERIFIED" }], flags: [] };
     return {};
   };

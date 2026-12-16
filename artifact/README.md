@@ -6,7 +6,7 @@ private db subtree `data/users/{id}/...`.
 
 - Live page: https://claude.ai/artifact/JzhUa6kjTQFN5xN5ThE5Yg (private to the owner)
 - Build: `node artifact/build.mjs` -> `artifact/dist/index.html` (inline CSS + JS, no libraries)
-- Tests: `node artifact/test/run.mjs` (metrics, status rules, id parsing); `NODE_PATH=$(npm root -g) node artifact/test/look.mjs` (renders with `test/mock.js`, a stand-in runtime that is never shipped); `tabs.mjs` (every Data tab, a note, the Watchdog scan); `builder.mjs` (the Ad Builder end to end with a fake Claude and fake uploads; `MOBILE=1` checks 400 px)
+- Tests: `node artifact/test/run.mjs` (metrics, status rules, id parsing); `NODE_PATH=$(npm root -g) node artifact/test/look.mjs` (renders with `test/mock.js`, a stand-in runtime that is never shipped); `tabs.mjs` (every Data tab, a note, the Watchdog scan); `builder.mjs` (the Ad Builder end to end with a fake Claude and fake uploads) and `ai.mjs` (Hive-Mind and AI Insights with a fake Claude that calls the page tools; checks that answer markup never runs); `MOBILE=1` checks 400 px
 - Media: `artifact/media-pipeline.py <dir>` downloads ad media (URLs read with ads_get_ad_videos / ads_get_creatives), compresses and makes thumbnails; Claude then uploads them with `upload_asset` and writes `media/items/{creative_id}` in the db.
 
 Source files in `src/` are concatenated in name order. `00-util` (safe HTML, formats, dates), `01-metrics`

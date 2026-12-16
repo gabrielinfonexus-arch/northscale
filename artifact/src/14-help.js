@@ -49,6 +49,14 @@ view("help", {
           <li>Atribuição: os números usam a configuração de atribuição de cada conta e de cada ad set, mostrada no drill-down.</li>
           <li>Comparação de período: o período anterior de mesma duração (padrão), o mesmo período do ano passado ou um período seu. Hoje é parcial e não é comparado com um dia fechado.</li>
         </ul></div></section>
+      <section class="card" id="hp-ia"><div class="ch"><h2>A IA do painel</h2></div><div class="cb stack small">
+        <p>Hive-Mind, AI Insights e a organização do Ad Builder usam o Claude. Cada pergunta, geração ou análise conta no limite de uso do Claude da sua conta (a tela Billing mostra quantas vezes foi usada). Ler o Meta não usa IA.</p>
+        <ul style="margin:0;padding-left:18px;display:grid;gap:4px">
+          <li>A IA só lê. As ferramentas que ela usa leem os números salvos do painel, o Meta (só leitura), o Watchdog e as Chart Notes. Nenhuma delas muda nada no Meta.</li>
+          <li>No Hive-Mind, cada resposta mostra as consultas que a IA fez (clique em "Consultas feitas") e deve trazer o período exato, o fuso, a fonte e o horário da leitura.</li>
+          <li>Nos cards de AI Insights, os números são desenhados pelo painel a partir das leituras, não copiados do texto da IA. A causa provável é sempre uma hipótese, separada do fato.</li>
+          <li>As conversas e os insights ficam no seu espaço privado do painel.</li>
+        </ul></div></section>
       <section class="card" id="hp-glos"><div class="ch"><h2>Glossário das métricas</h2><input class="inp" type="search" id="hp-q" placeholder="Buscar métrica" aria-label="Buscar métrica" style="max-width:260px"></div><div class="cb scroll"><table class="tbl"><thead><tr><th>Métrica</th><th class="lft">Fórmula</th><th class="lft">Fonte</th><th class="lft">Direção</th></tr></thead><tbody id="hp-body">
         ${keys.map((k) => h`<tr data-k="${(M[k].label + " " + M[k].pt).toLowerCase()}"><td class="lft"><b>${M[k].label}</b><div class="muted small">${M[k].pt}${M[k].adOnly ? " · só no nível de anúncio" : ""}</div></td><td class="lft small">${M[k].formula}</td><td class="lft small">${M[k].src ? M[k].src : "calculada"}</td><td class="lft small">${dirTxt[M[k].dir]}</td></tr>`)}
       </tbody></table></div></section>`);
