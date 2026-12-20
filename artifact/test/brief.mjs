@@ -27,6 +27,17 @@ const wait = (ms) => page.waitForTimeout(ms);
 
 await page.goto("http://local.test/#visao-geral");
 await wait(2200);
+// ---- AI paused by default: no Claude call can leave the page
+const paused = await page.evaluate(async () => { let code = null; try { const s = await NS.capUse("sample"); await s("teste"); code = "chamou"; } catch (e) { code = e.code; } return { code, calls: window.__sampleCalls || 0, flag: NS.aiPaused() }; });
+ok("pausa", paused.code === "ai_paused" && paused.calls === 0 && paused.flag, "IA pausada por padrão: chamada ao Claude recusada antes de sair da página", paused);
+await page.evaluate(() => NS.go("hive-mind"));
+await page.waitForSelector("#hv-send");
+ok("pausa", await page.locator("#hv-send").isDisabled() && (await txt(".hv-main")).includes("IA do painel pausada"), "Hive-Mind com Enviar desligado e o aviso de IA pausada");
+await page.evaluate(() => NS.go("ai-insights"));
+await page.waitForSelector("#in-go");
+ok("pausa", await page.locator("#in-go").isDisabled(), "AI Insights com Gerar insights desligado");
+await page.evaluate(() => NS.go("visao-geral"));
+await wait(600);
 // ---- 5: Kiaura read-only
 const kRow = page.locator(`#ov-body tr[data-acc="${KIA}"]`);
 ok(5, await kRow.count() === 1 && (await kRow.innerText()).includes("Somente leitura"), "Kiaura na Visão Geral com o selo Somente leitura");

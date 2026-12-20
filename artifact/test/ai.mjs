@@ -16,7 +16,7 @@ const page = await browser.newPage({ viewport: MOB ? { width: 400, height: 860 }
 const errors = [];
 page.on("pageerror", (e) => errors.push("uncaught: " + e.message));
 page.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED|404/.test(m.text())) errors.push(m.text()); });
-await page.addInitScript({ content: `window.__MOCK_ACCOUNTS=${JSON.stringify(accounts)};window.__MOCK_ECOM=["3865079910300378","1383239405271734"];` + mock + `;setTimeout(()=>{for(const a of window.__MOCK_ACCOUNTS){const {mcp,q,...doc}=a;window.__mockStore.set('data/users/u_test/accounts/items/'+a.id,doc)}},0);` });
+await page.addInitScript({ content: `window.__MOCK_ACCOUNTS=${JSON.stringify(accounts)};window.__MOCK_ECOM=["3865079910300378","1383239405271734"];` + mock + `;setTimeout(()=>{for(const a of window.__MOCK_ACCOUNTS){const {mcp,q,...doc}=a;window.__mockStore.set('data/users/u_test/accounts/items/'+a.id,doc)};window.__mockStore.set('data/users/u_test/settings',{aiEnabled:true})},0);` });
 await page.route("https://fonts.googleapis.com/**", (r) => r.abort());
 await page.route("http://local.test/**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: html }));
 const ok = (cond, label) => { console.log((cond ? "ok   " : "FAIL ") + label); if (!cond) process.exitCode = 1; };

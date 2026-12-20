@@ -2,7 +2,7 @@
    the last numbers at once), UI state (restored on reload), periods and the refresh scheduler. */
 
 // Defaults of the decisions Gabriel still has to confirm (briefing 19/12): all editable in Targets > Configurações.
-const DEFAULT_SETTINGS = { thresholdPct: 2, todayStaleMin: 60, smallSampleResults: 3, smallSampleSpendX: 1, newShareMin: 20, finalLagHours: 3, smallLpv: 100, smallConv: 5, smallSharePct: 3, bestPageSharePct: 3, bestPageMinConv: 10, provenMinImpr: 1000, provenMinConv: 10, roasSource: "calc", attrExpected: "1d_view_7d_click", showVerdicts: false, roundHours: 3 };
+const DEFAULT_SETTINGS = { thresholdPct: 2, todayStaleMin: 60, smallSampleResults: 3, smallSampleSpendX: 1, newShareMin: 20, finalLagHours: 3, smallLpv: 100, smallConv: 5, smallSharePct: 3, bestPageSharePct: 3, bestPageMinConv: 10, provenMinImpr: 1000, provenMinConv: 10, roasSource: "calc", attrExpected: "1d_view_7d_click", showVerdicts: false, roundHours: 3, aiEnabled: false };
 const ST = (NS.ST = {
   accounts: [],
   byId: {},

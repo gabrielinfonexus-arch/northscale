@@ -137,7 +137,7 @@ view("ai-insights", {
     setHTML(el, h`
       <div class="card"><div class="cb stack">
         <div class="row"><select class="sel" id="in-scope" aria-label="Para quem gerar"><option value="all" ${ui.scope === "all" ? "selected" : ""}>Todas as contas</option>${Object.entries(groups).map(([gn, as]) => h`<optgroup label="${gn}">${as.map((a) => h`<option value="${a.id}" ${ui.scope === a.id ? "selected" : ""}>${accLabel(a)}</option>`)}</optgroup>`)}</select>
-          <button class="btn pri" type="button" id="in-go" ${INS.sample && !INS.busy ? "" : "disabled"}>${icon("spark")}Gerar insights</button><span class="note" id="in-msg">${INS.busy ? INS.status : INS.sample ? "Usa o limite de uso do Claude da sua conta. Lê os números salvos e, se precisar, o Meta (só leitura). Nada é agendado." : "O Claude não está disponível nesta visualização."}</span></div>
+          <button class="btn pri" type="button" id="in-go" ${INS.sample && !INS.busy && !NS.aiPaused() ? "" : "disabled"}>${icon("spark")}Gerar insights</button><span class="note" id="in-msg">${INS.busy ? INS.status : NS.aiPaused() ? "IA do painel pausada (Targets > Configurações): nada aqui gasta o seu limite do Claude." : INS.sample ? "Usa o limite de uso do Claude da sua conta. Lê os números salvos e, se precisar, o Meta (só leitura). Nada é agendado." : "O Claude não está disponível nesta visualização."}</span></div>
         ${gens.length > 1 ? h`<div class="row small"><span class="muted">Gerados antes:</span>${gens.slice(0, 8).map((x) => h`<button type="button" class="btn sm ${x === g ? "pri" : "ghost"}" data-gen="${x.id}">${fmtWhen(x.at)} · ${x.cards.length} card(s)</button>`)}</div>` : ""}
       </div></div>
       ${g ? h`<div class="row"><h2 style="font-size:16px">Gerado ${fmtWhen(g.at)} · ${g.scope === "all" ? "todas as contas" : hvScopeLabel(g.scope)}</h2><span class="spacer"></span><span class="note">Os números dos cards vêm das leituras do painel, não do texto da IA.</span><button type="button" class="btn sm danger" id="in-del">Apagar do histórico</button></div>
@@ -176,7 +176,7 @@ view("ai-insights", {
     };
   },
   async generate(el) {
-    if (INS.busy || !INS.sample) return;
+    if (INS.busy || !INS.sample || NS.aiPaused()) return;
     const ui = ST.ui.ins;
     const scope = ui.scope;
     const msg = (t) => { INS.status = t; const m = $("#in-msg"); if (m) m.textContent = t; };

@@ -249,6 +249,17 @@ const ICON = {
 };
 const icon = (k) => raw(ICON[k] || "");
 // Capabilities: window.claude may be missing (a copy of the page opened outside Claude).
-const capUse = (n) => { try { return window.claude && window.claude.use ? Promise.resolve(window.claude.use(n)).catch(() => null) : Promise.resolve(null); } catch { return Promise.resolve(null); } };
+// The dashboard's AI can be paused (Targets > Configurações, paused by default): every Claude call of the page goes
+// through this guard, so nothing spends the Claude usage limit while it is paused.
+NS.aiPaused = () => !(NS.ST && NS.ST.settings && NS.ST.settings.aiEnabled === true);
+const aiGuard = (s) => {
+  if (!s) return s;
+  const stop = () => Promise.reject({ code: "ai_paused", message: "IA do painel pausada" });
+  const g = (...a) => (NS.aiPaused() ? stop() : s(...a));
+  g.json = (...a) => (NS.aiPaused() ? stop() : s.json(...a));
+  g.limits = (...a) => s.limits(...a);
+  return g;
+};
+const capUse = (n) => { try { return window.claude && window.claude.use ? Promise.resolve(window.claude.use(n)).then((v) => (n === "sample" ? aiGuard(v) : v)).catch(() => null) : Promise.resolve(null); } catch { return Promise.resolve(null); } };
 
 Object.assign(NS, { capUse, $, $$, esc, h, raw, Raw, safeUrl, setHTML, fmt, num, div, isNum, addDays, daysBetween, todayIn, yesterdayIn, fmtD, fmtDLong, fmtWhen, ago, rid, slug, ls, bus, icon, domainOf, by, groupBy, uniq, clamp, sleep, debounce, ymdT, tYmd, monthKey, isoWeekStart, weekdayOf, fmtWeekday, localYmd, SP });

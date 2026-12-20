@@ -162,6 +162,7 @@ view("targets", {
     const s = ST.settings;
     const num = (k, label, hint, unit = "") => h`<div class="fld"><label for="cfg-${k}">${label}${unit ? ` (${unit})` : ""}</label><input class="inp num" id="cfg-${k}" data-cfg="${k}" inputmode="decimal" value="${isNum(s[k]) ? String(s[k]).replace(".", ",") : ""}"><span class="hint">${hint}</span></div>`;
     return h`<section class="card" id="cfg"><div class="ch"><h3>Configurações (decisões que você ainda vai confirmar)</h3><span class="note">Padrões em uso até você confirmar. Mudar aqui recalcula a tela na hora, sem reler o Meta.</span></div><div class="cb form">
+      <div class="fld"><label for="cfg-ai">IA do painel (Hive-Mind, AI Insights e a organização do Ad Builder)</label><select class="sel" id="cfg-ai" data-cfgs="aiEnabled"><option value="false" ${s.aiEnabled !== true ? "selected" : ""}>Pausada: nada gasta o seu limite do Claude</option><option value="true" ${s.aiEnabled === true ? "selected" : ""}>Ligada: cada pergunta, geração ou análise usa o seu limite</option></select><span class="hint">O resto do painel (leituras do Meta, rodada de 3 horas, tabelas e alertas) nunca usa o limite do Claude.</span></div>
       <div class="fgrid">
         <div class="fld"><label for="cfg-attr">1. Janela de atribuição esperada (padrão de todas as contas)</label><select class="sel" id="cfg-attr" data-cfgs="attrExpected">${["1d_view_7d_click", "7d_click", "1d_click", "1d_view_1d_click", "1d_view_7d_click_1d_ev", "7d_view_7d_click"].map((k) => h`<option value="${k}" ${s.attrExpected === k ? "selected" : ""}>${attrPt(k)}</option>`)}</select><span class="hint">O Meta aplica a janela de cada ad set a todas as métricas. O painel mostra a janela real e avisa quando é outra. Cada conta pode ter a sua em Clients.</span></div>
         ${num("smallLpv", "2. Amostra pequena: LPV mínimo", "Taxa de conversão com menos LPV fica cinza com o selo.")}
@@ -196,7 +197,7 @@ view("targets", {
     box.onchange = (e) => {
       const k = e.target.dataset.cfgs;
       if (!k) return;
-      ST.settings[k] = k === "showVerdicts" ? e.target.value === "true" : e.target.value;
+      ST.settings[k] = k === "showVerdicts" || k === "aiEnabled" ? e.target.value === "true" : e.target.value;
       save();
     };
     $("#cfg-reset").onclick = () => {

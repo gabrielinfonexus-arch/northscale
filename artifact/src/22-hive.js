@@ -134,9 +134,9 @@ view("hive-mind", {
         </aside>
         <section class="card hv-main">
           <div class="row hv-top">${scopeSel}<label class="row small"><input type="checkbox" id="hv-deep" ${chat.deep ? "checked" : ""}> Análise mais profunda</label><span class="spacer"></span><span class="note">Usa o limite de uso do Claude da sua conta. Só lê o Meta, nunca escreve.</span></div>
-          ${HV.sample ? "" : h`<div class="warn-box" style="margin:12px 16px 0">O Claude não está disponível nesta visualização. Abra o painel pelo claude.ai ou pelo app do Claude.</div>`}
+          ${NS.aiPaused() ? h`<div class="info-box" style="margin:12px 16px 0"><b>IA do painel pausada</b><span>Nada aqui gasta o seu limite do Claude. Para usar o Hive-Mind, ligue a IA em Targets > Configurações.</span></div>` : HV.sample ? "" : h`<div class="warn-box" style="margin:12px 16px 0">O Claude não está disponível nesta visualização. Abra o painel pelo claude.ai ou pelo app do Claude.</div>`}
           <div class="hv-msgs" id="hv-msgs" aria-live="polite"></div>
-          <form class="hv-input" id="hv-form"><label class="sr" for="hv-q">Pergunta</label><textarea class="inp" id="hv-q" rows="2" placeholder="Pergunte sobre qualquer conta. Ex.: Lone Products 2 ontem">${ui.draft || ""}</textarea><button class="btn pri" type="submit" id="hv-send" ${HV.sample ? "" : "disabled"}>Enviar</button><button class="btn" type="button" id="hv-stop" hidden>Parar</button></form>
+          <form class="hv-input" id="hv-form"><label class="sr" for="hv-q">Pergunta</label><textarea class="inp" id="hv-q" rows="2" placeholder="Pergunte sobre qualquer conta. Ex.: Lone Products 2 ontem">${ui.draft || ""}</textarea><button class="btn pri" type="submit" id="hv-send" ${HV.sample && !NS.aiPaused() ? "" : "disabled"}>Enviar</button><button class="btn" type="button" id="hv-stop" hidden>Parar</button></form>
         </section>
       </div>`);
     this.drawAll();
@@ -207,13 +207,14 @@ view("hive-mind", {
   },
   busyUi(on) {
     const s = $("#hv-send"), st = $("#hv-stop");
-    if (s) s.disabled = on || !HV.sample;
+    if (s) s.disabled = on || !HV.sample || NS.aiPaused();
     if (st) st.hidden = !on;
   },
   async ask(text) {
     const q = String(text || "").trim();
     const chat = HV.cur;
     if (!q || HV.busy || !chat) return;
+    if (NS.aiPaused()) { toast("A IA do painel está pausada (Targets > Configurações).", "bad"); return; }
     if (!HV.sample) { toast("O Claude não está disponível nesta visualização.", "bad"); return; }
     const box = $("#hv-msgs");
     if (box && !chat.messages.length) box.textContent = "";
