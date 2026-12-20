@@ -11,10 +11,12 @@ const viewKeyOf = (hash) => {
 };
 function route() {
   const hash = decodeURIComponent(location.hash.replace(/^#/, ""));
+  // the account page writes its period and section in the address without redrawing itself
+  if (NS.quietHash && hash === NS.quietHash) { NS.quietHash = null; return; }
   const key = viewKeyOf(hash);
   if (key === "conta") {
     const acc = accByHash(hash);
-    if (acc) { ST.ui.accId = acc.id; }
+    if (acc) { ST.ui.accId = acc.id; if (NS.applyHashTokens) NS.applyHashTokens(hash); }
     else if (ST.loaded.accounts) { location.replace("#visao-geral"); return; }
   }
   const scrollKey = currentKey === "conta" ? "conta:" + ST.ui.accId : currentKey;
@@ -47,7 +49,8 @@ function route() {
   }
   const sk = key === "conta" ? "conta:" + ST.ui.accId : key;
   const y = ST.ui.scroll[sk];
-  if (prevKey !== key || key === "conta") requestAnimationFrame(() => scrollTo(0, isNum(y) ? y : 0));
+  if (NS.skipScroll) NS.skipScroll = false;
+  else if (prevKey !== key || key === "conta") requestAnimationFrame(() => scrollTo(0, isNum(y) ? y : 0));
 }
 NS.go = (hash) => {
   if (location.hash === "#" + hash) route();

@@ -7,6 +7,13 @@ bus.on("meta:log", (e) => {
   if (day.entries.length > 400) day.entries.splice(0, day.entries.length - 400);
   SL.dirty.add(d);
 });
+// A sync round as one line of the log.
+NS.syncLog = (rec) => {
+  const d = localYmd(new Date(rec.at));
+  const day = (SL.days[d] ||= { date: d, entries: [] });
+  day.entries.push({ at: rec.at, end: rec.end, ms: rec.end - rec.at, tool: "rodada", acc: null, what: `rodada de sincronização: ${rec.accounts} conta(s), ${rec.calls} chamada(s)`, ok: !rec.errors.length, cached: false, err: rec.errors.length ? "erros" : null, msg: rec.errors.length ? rec.errors.slice(0, 5).join(" · ") : null });
+  SL.dirty.add(d);
+};
 setInterval(() => {
   if (!DB.ok || !SL.dirty.size) return;
   for (const d of SL.dirty) DB.write("synclog", d, SL.days[d]);

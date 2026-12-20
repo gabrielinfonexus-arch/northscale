@@ -36,6 +36,8 @@
   const money = (v) => ({ value: String(v), unit: "USD", formatted: "$" + v });
   const rnd = (seed) => { let s = seed; return () => (s = (s * 9301 + 49297) % 233280) / 233280; };
   const dayRow = (accId, d, i) => {
+    // Lone Products 2 on 18/12/2026: the real counts read from Meta on 20/12 (acceptance test 1)
+    if (accId === "3865079910300378" && d === "2026-12-18") return { date_start: d, date_stop: d, amount_spent: money(236.81), impressions: "14568", clicks: "300", link_click: "134", omni_landing_page_view: "114", omni_view_content: "78", omni_add_to_cart: "8", omni_initiated_checkout: "28", omni_purchase: "5", omni_purchase_values: money(286.83), lead: null, id: accId, name: "x" };
     const r = rnd(Number(accId.slice(-5)) + i * 7);
     const sp = Math.round((40 + r() * 120) * 100) / 100;
     const imp = Math.round(sp * 60);
@@ -45,6 +47,7 @@
   const addDays = (s, n) => { const [y, m, d] = s.split("-").map(Number); const t = new Date(Date.UTC(y, m - 1, d) + n * 86400000); return t.toISOString().slice(0, 10); };
   const mcp = {
     async callTool(server, tool, input) {
+      (window.__calls ||= []).push({ tool, input: JSON.parse(JSON.stringify(input)) });
       await new Promise((r) => setTimeout(r, 30));
       if (tool === "ads_get_ad_accounts") return { payload: { ad_accounts: ACC.map((a) => ({ ad_account_id: a.id, ad_account_name: a.metaName, is_ads_mcp_enabled: a.mcp !== false, is_queryable: a.q !== false, account_status: a.q === false ? "UNSETTLED" : "ACTIVE", has_payment_method: true, currency: "USD", is_ads_mcp_disabled_reason: a.mcp === false ? "Ads MCP is gradually being rolled out." : null, not_queryable_reason: a.q === false ? "Unknown error" : null })), next_cursor: null } };
       if (tool === "ads_get_ad_entities") {
@@ -61,12 +64,28 @@
           return { payload: { ad_entities: JSON.stringify([{ ...base, timezone_name: "America/Los_Angeles", reach: "5000", frequency: "2.1", cpp: money(12.3) }]) } };
         }
         const lvl = input.level;
-        const mk = (n, extra) => Array.from({ length: n }, (_, i) => ({ id: `${lvl}${i}`, name: `${lvl} ${i}`, effective_status: "ACTIVE", amount_spent: money(100 - i * 10), impressions: "5000", link_click: "60", lead: "2", omni_purchase: "3", omni_purchase_values: money(180), purchase_roas: "1.8", results: { indicator: "actions:offsite_conversion.fb_pixel_lead", values: [{ attribution_windows: ["default"], value: "2" }] }, cost_per_result: { value: "50", unit: "USD", formatted: "$50", conversion_type: "Website leads" }, attribution_setting: "1d_view_7d_click", ...extra(i) }));
+        // a big account (Kiaura): sorted ad reads fail like Meta's 500, active-only works, 650 ads in pages
+        if (id === "593876931223242" && lvl === "ad") {
+          const activeOnly = (input.filtering || []).some((f) => f.field === "effective_status");
+          if (input.sort && !activeOnly) throw { code: "upstream_error", message: "Bad Gateway" };
+          const total = 650, start = input.cursor ? Number(String(input.cursor).slice(1)) : 0, n = Math.min(input.limit || 200, total - start);
+          const rows = Array.from({ length: n }, (_, j) => { const i = start + j; return { id: "kad" + i, name: "Kiaura ad " + i, campaign_id: "campaign0", adset_id: "adset" + (i % 3), creative_id: "kcr" + i, effective_status: "ACTIVE", attribution_setting: "1d_view_7d_click_1d_ev", amount_spent: money((1000 / (i + 1)).toFixed(2)), impressions: String(5000 - i), link_click: "20", omni_landing_page_view: "15", omni_add_to_cart: "2", omni_initiated_checkout: "1", omni_purchase: i < 30 ? "12" : "0", omni_purchase_values: money(500) }; });
+          return { payload: { ad_entities: JSON.stringify(rows), pagination: start + n < total ? { next_cursor: "c" + (start + n) } : {} } };
+        }
+        const mk = (n, extra) => Array.from({ length: n }, (_, i) => ({ id: `${lvl}${i}`, name: `${lvl} ${i}`, effective_status: "ACTIVE", amount_spent: money(100 - i * 10), impressions: "5000", link_click: "60", omni_landing_page_view: "45", omni_add_to_cart: "6", omni_initiated_checkout: "4", lead: "2", omni_purchase: "3", omni_purchase_values: money(180), purchase_roas: "1.8", results: { indicator: "actions:offsite_conversion.fb_pixel_lead", values: [{ attribution_windows: ["default"], value: "2" }] }, cost_per_result: { value: "50", unit: "USD", formatted: "$50", conversion_type: "Website leads" }, attribution_setting: id === "593876931223242" ? "1d_view_7d_click_1d_ev" : "1d_view_7d_click", ...extra(i) }));
         if (lvl === "campaign") return { payload: { ad_entities: JSON.stringify(mk(2, () => ({}))) } };
         if (lvl === "adset") return { payload: { ad_entities: JSON.stringify(mk(3, (i) => ({ campaign_id: `campaign${i % 2}` }))) } };
         if (lvl === "ad") return { payload: { ad_entities: JSON.stringify(mk(4, (i) => ({ campaign_id: `campaign${i % 2}`, adset_id: `adset${i % 3}`, creative_id: `cr${i}`, video_play_actions: "1200", video_thruplay_watched_actions: "200", video_p25_watched_actions: "600", video_p50_watched_actions: "400", video_p75_watched_actions: "250", video_p95_watched_actions: "190", video_p100_watched_actions: "180" }))) } };
       }
-      if (tool === "ads_get_creatives") return { payload: { ad_creatives: input.creative_ids.map((c) => ({ id: c, object_type: "VIDEO", body: "Texto do anúncio", title: "Headline", call_to_action_type: "SHOP_NOW", link_url: "https://example.com", effective_object_story_id: "1021706131031753_456", page_id: "1021706131031753", instagram_user_id: "17841424587175775" })) } };
+      if (tool === "ads_get_creatives") {
+        const URLS = {
+          cr0: { link_url: "https://www.mitchellbrands.com/?utm_source=fb&utm_campaign=a" },
+          cr1: { object_story_spec: { link_data: { link: "http://mitchellbrands.com/?utm_source=ig" } } },
+          cr2: { asset_feed_spec: { link_urls: [{ website_url: "https://mitchellbrands.com/products/x/" }, { website_url: "https://mitchellbrands.com/products/y" }] } },
+          cr3: { object_story_spec: { link_data: { call_to_action: { type: "SIGN_UP", value: { lead_gen_form_id: "1" } } } } },
+        };
+        return { payload: { ad_creatives: input.creative_ids.map((c) => ({ id: c, object_type: "VIDEO", body: "Texto do anúncio", title: "Headline", call_to_action_type: "SHOP_NOW", effective_object_story_id: "1021706131031753_456", page_id: "1021706131031753", instagram_user_id: "17841424587175775", ...(URLS[c] || { link_url: "https://kiauraeyewear.com/collections/sun?fbclid=x1" }) })) } };
+      }
       if (tool === "ads_get_ad_account_pages") return { payload: { pages: [{ page_id: "1021706131031753", page_name: "Lone Pouches", leadgen_tos_accepted: false }] } };
       if (tool === "ads_get_ig_accounts") return { payload: input.cursor ? { ig_accounts: '[{"id":17841424587175775,"username":"lonepouches","page_id":1021706131031753}]', next_cursor: null } : { ig_accounts: '[{"id":17841404767100257,"username":"outra.conta","page_id":100564885598026}]', next_cursor: "C2" } };
       throw { code: "tool_error", message: "mock: tool not mocked " + tool };

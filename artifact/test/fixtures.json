@@ -1,7 +1,84 @@
 [
-  { "id": "3865079910300378", "display": "Lone Pouches", "metaName": "Lone Products 2", "type": "ecommerce", "client": "Copper Rock", "domain": "lonepouches.com", "order": 1, "targets": { "roasBreakeven": 2.22, "roasTarget": 3, "cppTarget": 20 } },
-  { "id": "1383239405271734", "display": "MitchellBrands", "metaName": "Mitchellbrands.com", "type": "ecommerce", "client": "Mitchell", "domain": "mitchellbrands.com", "order": 2, "targets": { "cpaBreakeven": 22.95, "cacLtv": 48.95, "roasBreakeven": 3.06, "aovModel": 70.14 } },
-  { "id": "517593923689748", "display": "Bradford Builds", "metaName": "Bradford Custom Homes & Remodeling", "type": "leadgen", "client": "Copper Rock", "domain": "bradfordbuilds.com", "order": 3, "targets": { "cplTarget": 500, "volume": { "min": 2, "max": 3, "period": "week" } } },
-  { "id": "1539646940803815", "display": "Brian Schmidt Builders", "metaName": "Brian Schmidt Builder Ads", "type": "leadgen", "client": "Copper Rock", "order": 4, "targets": { "cplTarget": 500 }, "mcp": false },
-  { "id": "1745660179907250", "display": "Landon Bradley", "metaName": "Landon Bradley", "type": "leadgen", "client": "Copper Rock", "order": 5, "targets": { "cplTarget": 500 }, "q": false }
+ {
+  "id": "3865079910300378",
+  "display": "Lone Pouches",
+  "metaName": "Lone Products 2",
+  "type": "ecommerce",
+  "client": "Copper Rock",
+  "domain": "lonepouches.com",
+  "order": 1,
+  "targets": {
+   "roasBreakeven": 2.22,
+   "roasTarget": 3,
+   "cppTarget": 20
+  }
+ },
+ {
+  "id": "1383239405271734",
+  "display": "MitchellBrands",
+  "metaName": "Mitchellbrands.com",
+  "type": "ecommerce",
+  "client": "Mitchell",
+  "domain": "mitchellbrands.com",
+  "order": 2,
+  "targets": {
+   "cpaBreakeven": 22.95,
+   "cacLtv": 48.95,
+   "roasBreakeven": 3.06,
+   "aovModel": 70.14
+  }
+ },
+ {
+  "id": "517593923689748",
+  "display": "Bradford Builds",
+  "metaName": "Bradford Custom Homes & Remodeling",
+  "type": "leadgen",
+  "client": "Copper Rock",
+  "domain": "bradfordbuilds.com",
+  "order": 3,
+  "targets": {
+   "cplTarget": 500,
+   "volume": {
+    "min": 2,
+    "max": 3,
+    "period": "week"
+   }
+  }
+ },
+ {
+  "id": "1539646940803815",
+  "display": "Brian Schmidt Builders",
+  "metaName": "Brian Schmidt Builder Ads",
+  "type": "leadgen",
+  "client": "Copper Rock",
+  "order": 4,
+  "targets": {
+   "cplTarget": 500
+  },
+  "mcp": false
+ },
+ {
+  "id": "1745660179907250",
+  "display": "Landon Bradley",
+  "metaName": "Landon Bradley",
+  "type": "leadgen",
+  "client": "Copper Rock",
+  "order": 5,
+  "targets": {
+   "cplTarget": 500
+  },
+  "q": false
+ },
+ {
+  "id": "593876931223242",
+  "display": "Kiaura",
+  "metaName": "KIAURA Ad Account",
+  "type": "ecommerce",
+  "client": "Kiaura",
+  "domain": "kiauraeyewear.com",
+  "order": 30,
+  "access": "ro",
+  "timezone": "America/Los_Angeles",
+  "targets": {}
+ }
 ]

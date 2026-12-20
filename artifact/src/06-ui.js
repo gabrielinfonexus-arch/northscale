@@ -84,7 +84,7 @@ addEventListener("resize", () => closePop());
 const pill = (NS.pill = (st, o = {}) => {
   if (!st) return "";
   const ic = STATUS_META[st.cls]?.icon || "minus";
-  return h`<span class="st ${st.cls}" title="${o.noTitle ? "" : st.reason || ""}">${icon(ic)}${st.label}</span>`;
+  return h`<span class="st ${st.neutral ? "neutral" : st.cls}" title="${o.noTitle ? "" : st.reason || ""}">${icon(st.neutral ? "minus" : ic)}${st.label}</span>`;
 });
 const badges = (list) => (list || []).map((b) => h`<span class="badge-x ${b.k === "win" ? "win" : b.k === "cut" ? "cut" : b.k === "watch" ? "watch" : ""}" title="${b.tip || ""}">${b.label}</span>`);
 

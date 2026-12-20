@@ -87,6 +87,17 @@ NS.csvToSeries = csvToSeries;
 view("sync-status", {
   title: "Sync Status",
   ctrls: [],
+  roundCard() {
+    const R = NS.ROUND || {};
+    const L = R.last;
+    const modes = Object.entries((NS.readModes && NS.readModes.map) || {}).filter(([, v]) => v.mode !== "sorted");
+    return h`<section class="card" id="sy-round"><div class="ch"><h3>Rodada de sincronização</h3><span class="note">A cada ${ST.settings.roundHours} horas, em horário cheio de São Paulo, enquanto o painel estiver aberto. Roda na página pelo conector do Meta: não usa o seu limite do Claude.</span></div><div class="cb stack small">
+      <div class="row"><span class="chip">${R.running && R.progress ? `rodando: ${R.progress.done} de ${R.progress.total} contas` : "parada"}</span><span class="chip">Última: ${L ? `${fmtWhen(L.at)} · ${L.accounts} conta(s) · ${L.calls} chamada(s) · ${Math.round((L.end - L.at) / 1000)} s${L.errors.length ? ` · ${L.errors.length} erro(s)` : ""}` : "nenhuma ainda"}</span><span class="chip">Próxima: ${R.next ? fmtWhen(R.next) : "-"}</span><span class="spacer"></span><button class="btn sm" type="button" id="sy-round-now" ${R.running || meta.state !== "ready" ? "disabled" : ""}>Rodar agora</button></div>
+      <p>Cada rodada: hoje de cada conta com a árvore completa (campanhas, ad sets e anúncios, paginada até o fim), a série diária quando a versão final de ontem fica pronta (fechamento do dia no fuso da conta + ${ST.settings.finalLagHours} h), as campanhas de 7 e 28 dias e o destino dos criativos que gastaram. Em erro, a última leitura boa fica na tela com o motivo e o horário.</p>
+      ${L && L.errors.length ? h`<div class="warn-box"><b>Erros da última rodada</b>${L.errors.map((e) => h`<span>${e}</span>`)}</div>` : ""}
+      ${modes.length ? h`<div class="info-box"><b>Leitura com fallback (conta grande)</b>${modes.map(([k, v]) => { const [id, lvl] = k.split("|"); return h`<span>${ST.byId[id] ? accLabel(ST.byId[id]) : id} · ${{ campaign: "campanhas", adset: "ad sets", ad: "anúncios" }[lvl] || lvl}: ${v.mode === "active" ? "só objetos ativos (leitura parcial)" : "sem ordenação"} desde ${fmtWhen(v.at)}</span>`; })}</div>` : ""}
+      <p class="note">Mídia (thumbnail, imagem e vídeo) não entra na rodada: a página não baixa do CDN do Meta. Ela é copiada uma vez por criativo pelo botão "Baixar mídia desta conta" na tabela abaixo.</p></div></section>`;
+  },
   render(el) {
     const q = meta.queue.length, r = meta.running;
     const media = NS.media || {};
@@ -96,6 +107,7 @@ view("sync-status", {
         <span class="chip">${r} leitura(s) agora · ${q} na fila${meta.waitingRate ? " · esperando o limite do Meta" : ""}</span>
         <span class="spacer"></span><button class="btn" type="button" id="sy-health">${icon("refresh")}Conferir o acesso de novo</button></div>
       ${ST.healthErr ? h`<div class="err-box"><b>Não deu para listar as contas do Meta.</b><span>${ST.healthErr}</span></div>` : ""}
+      ${this.roundCard()}
       <section class="card"><div class="scroll"><table class="tbl" id="sy-tbl"><thead><tr><th>Conta</th><th class="lft">Leitura pelo Meta</th><th>Hoje</th><th>Série diária</th><th>Mídia</th><th class="lft">Último erro</th><th class="lft">Ações</th></tr></thead><tbody>
       ${ST.accounts.map((a) => {
         const rd = readability(a);
@@ -120,6 +132,8 @@ view("sync-status", {
         <li>O painel marca a fonte como CSV manual com a data da importação. Quando o Meta liberar a conta, a leitura direta volta a ser usada.</li>
       </ul></div></details>`);
     $("#sy-health").onclick = async (e) => { e.currentTarget.disabled = true; await refreshHealth({ refresh: true }); refreshExpired(); this.render(el); };
+    const rn = $("#sy-round-now");
+    if (rn) rn.onclick = () => { NS.runRound(); setTimeout(() => this.render(el), 300); };
     el.onclick = async (e) => {
       const rb = e.target.closest("[data-read]");
       if (rb) { rb.disabled = true; await forceAccount(ST.byId[rb.dataset.read]); this.render(el); return; }

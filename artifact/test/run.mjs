@@ -6,13 +6,13 @@ import vm from "node:vm";
 import assert from "node:assert/strict";
 
 const src = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
-const files = ["00-util.js", "01-metrics.js", "02-status.js"];
+const files = ["00-util.js", "01-metrics.js", "02-status.js", "24-urls.js"];
 const code = files.map((f) => readFileSync(join(src, f), "utf8")).join("\n");
-const ctx = { window: {}, crypto: globalThis.crypto, Intl, console, setTimeout, clearTimeout, localStorage: undefined, document: undefined };
+const ctx = { window: {}, crypto: globalThis.crypto, Intl, console, setTimeout, clearTimeout, localStorage: undefined, document: undefined, URL, ST: { settings: { smallLpv: 100, smallConv: 5, smallSharePct: 3, bestPageSharePct: 3, bestPageMinConv: 10 } } };
 vm.createContext(ctx);
 vm.runInContext(`{\n${code}\n}`, ctx);
 const NS = ctx.window.NS;
-const { statusFor, badgesFor, adVerdict, volumeGoal7, sumRows, mval, compare, fmt } = NS;
+const { statusFor, badgesFor, adVerdict, volumeGoal7, sumRows, mval, compare, fmt, convOf, smallConv, normUrl, destOf, urlGroups, bestPage, CRI } = NS;
 
 let n = 0;
 const t = (name, fn) => { fn(); n++; console.log("ok -", name); };
@@ -80,4 +80,47 @@ t("jparse keeps 17-digit ids exact and leaves strings alone", () => {
   assert.equal(o.a[0].n, 'x 12345678901234567 " y');
   assert.equal(o.a[0].v, -1.5);
 });
+// ---- briefing 19/12, acceptance 1: Lone Pouches 18/12/2026 (counts read from Meta on 20/12: 134 clicks, 114 LPV, 8 ATC, 28 IC, 5 purchases)
+const loneB = { type: "ecommerce", currency: "USD", targets: { roasBreakeven: 2.22, roasTarget: 3 } };
+const d18 = { spend: 236.81, impressions: 14568, linkClicks: 134, lpv: 114, atc: 8, ic: 28, purchases: 5, purchaseValue: 286.83 };
+const sp = (a, b) => fmt.pct((a / b) * 100).replace(/\s/g, " ");
+t("acceptance 1: conversion rate 4,39%", () => assert.equal(fmt.pct(convOf(d18, loneB).v), "4,39%"));
+t("acceptance 1: click to LPV 85,07%", () => assert.equal(sp(114, 134), "85,07%"));
+t("acceptance 1: LPV to ATC 7,02%", () => assert.equal(sp(8, 114), "7,02%"));
+t("acceptance 1: ATC to IC 350,00%", () => assert.equal(sp(28, 8), "350,00%"));
+t("acceptance 1: IC to purchase 17,86%", () => assert.equal(sp(5, 28), "17,86%"));
+t("conversion falls back to clicks without LPV, '-' without both", () => { const a = convOf({ purchases: 2, lpv: 0, linkClicks: 40 }, loneB); assert.equal(a.base, "clicks"); assert.equal(a.v, 5); assert.equal(convOf({ purchases: 2, lpv: 0, linkClicks: 0 }, loneB).v, null); });
+// ---- acceptance 2 and 3: URL normalization
+t("acceptance 2: home with different UTMs is one key", () => assert.equal(normUrl("https://www.mitchellbrands.com/?utm_source=fb&utm_campaign=a").key, normUrl("http://mitchellbrands.com/?utm_source=ig").key));
+t("acceptance 3: http and https sum, trailing slash does not create a row", () => { assert.equal(normUrl("http://x.com/a/").key, normUrl("https://x.com/a").key); assert.equal(normUrl("https://mitchellbrands.com/products/x/").key, "mitchellbrands.com/products/x"); });
+t("root stays '/' and differs from a product path", () => { assert.equal(normUrl("mitchellbrands.com").key, "mitchellbrands.com/"); assert.notEqual(normUrl("mitchellbrands.com/").key, normUrl("mitchellbrands.com/products/x").key); });
+t("real subdomain and port kept, fbclid/gclid/macros and fragment removed, path case kept", () => { assert.equal(normUrl("https://shop.x.com/A?fbclid=1#top").key, "shop.x.com/A"); assert.equal(normUrl("http://x.com:8080/p?gclid=2&u={{ad.id}}").key, "x.com:8080/p"); });
+t("non-http keeps text up to ? and #", () => { const r = normUrl("whatsapp://send?phone=1"); assert.equal(r.key, "whatsapp://send"); assert.equal(r.href, null); });
+t("display is decoded, link uses the first protocol", () => { const r = normUrl("http://x.com/caf%C3%A9?a=1"); assert.equal(r.display, "x.com/café"); assert.equal(r.href, "http://x.com/caf%C3%A9"); });
+t("destination order: link_url, asset feed, link_data, CTA link_data, CTA video_data, carousel", () => {
+  assert.equal(destOf({ link_url: "https://a.com", asset_feed_spec: { link_urls: [{ website_url: "https://b.com" }] } }).url, "https://a.com");
+  assert.equal(destOf({ asset_feed_spec: { link_urls: [{ website_url: "https://b.com" }] }, object_story_spec: { link_data: { link: "https://c.com" } } }).url, "https://b.com");
+  assert.equal(destOf({ object_story_spec: { link_data: { link: "https://c.com" } } }).url, "https://c.com");
+  assert.equal(destOf({ object_story_spec: { link_data: { call_to_action: { value: { link: "https://d.com" } } }, video_data: { call_to_action: { value: { link: "https://e.com" } } } } }).url, "https://d.com");
+  assert.equal(destOf({ object_story_spec: { video_data: { call_to_action: { value: { link: "https://e.com" } } } } }).url, "https://e.com");
+  assert.equal(destOf({ object_story_spec: { link_data: { child_attachments: [{ name: "x" }, { link: "https://f.com/1" }, { link: "https://f.com/2" }] } } }).url, "https://f.com/1");
+  assert.equal(destOf({ object_story_spec: { link_data: { child_attachments: [{ link: "https://f.com/1" }, { link: "https://f.com/2" }] } } }).multi, true);
+  assert.equal(destOf({ object_story_spec: { link_data: { call_to_action: { type: "SIGN_UP", value: { lead_gen_form_id: "1" } } } } }).url, "");
+});
+t("acceptance 4: URL spend share + 'Sem URL' share = 100%", () => {
+  Object.assign(CRI.map, { c1: { u: "https://www.m.com/?utm_source=fb" }, c2: { u: "http://m.com/?utm_source=ig" }, c3: { u: "" } });
+  const G = urlGroups(loneB, [{ creative_id: "c1", spend: 60, lpv: 50, purchases: 2 }, { creative_id: "c2", spend: 30, lpv: 20, purchases: 1 }, { creative_id: "c3", spend: 10 }, { creative_id: "c4", spend: 0 }], 100);
+  const home = G.groups.find((g) => g.key === "m.com/"), none = G.groups.find((g) => g.none);
+  assert.equal(home.ads, 2); assert.equal(home.t.spend, 90);
+  assert.equal(((home.t.spend + none.t.spend) / G.base) * 100, 100);
+  assert.equal(G.ads, 3); // only ads that spent
+});
+t("acceptance 8: link CPC = spend / link clicks (not Meta's cpc)", () => assert.equal(fmt.money(mval("cpcLink", { spend: 150.34, linkClicks: 83, metaCpc: 1 }), "USD").replace(/\s/g, " "), "US$ 1,81"));
+t("acceptance 11: under 100 LPV or 5 conversions is a small sample", () => { assert.equal(smallConv(convOf({ purchases: 20, lpv: 99 }, loneB)), true); assert.equal(smallConv(convOf({ purchases: 4, lpv: 500 }, loneB)), true); assert.equal(smallConv(convOf({ purchases: 6, lpv: 120 }, loneB)), false); });
+t("best page needs 3% of spend and 10 purchases, won by the account KPI (ROAS here)", () => {
+  const G = { base: 1000, groups: [{ key: "a", t: { spend: 500, purchases: 12, purchaseValue: 1000 } }, { key: "b", t: { spend: 200, purchases: 10, purchaseValue: 900 } }, { key: "c", t: { spend: 20, purchases: 30, purchaseValue: 5000 } }, { key: "x", none: true, t: { spend: 280, purchases: 50, purchaseValue: 9000 } }] };
+  assert.equal(bestPage(loneB, G).key, "b");
+  assert.equal(bestPage(loneB, { base: 1000, groups: [{ key: "a", t: { spend: 500, purchases: 9, purchaseValue: 1000 } }] }).key, null);
+});
+t("ROAS is value / spend by default", () => assert.equal(mval("roas", { spend: 100, purchaseValue: 250, metaRoas: 2.1 }), 2.5));
 console.log(`\n${n} checks passed`);

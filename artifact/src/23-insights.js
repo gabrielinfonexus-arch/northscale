@@ -71,7 +71,7 @@ async function insPack(acc, deep) {
   return pack;
 }
 const insPrompt = (scope, data, keys) => `You write the AI Insights cards of the NorthScale Dashboard for Gabriel (growth strategist, co-founder of NorthScale).
-${AI_RULES}
+${NS.I18N && NS.I18N.lang === "en" ? "The dashboard is set to English: write the cards in English (this overrides the Portuguese rule below).\n" : ""}${AI_RULES}
 CARDS
 - One card = one change that matters for the money. "fact": what changed, with the numbers and the dates from DATA. "cause": the most likely cause as a hypothesis, using only signals in DATA (funnel steps, CPM, CTR, CPC, campaigns that moved, Chart Notes, alerts). If DATA supports no cause, write "Sem sinal claro nos dados" with confidence "baixa". "risk": what happens if nothing is done. "action": one concrete next step Gabriel can take (check or change something in Ads Manager, or look at a screen of the dashboard). Never say you did anything.
 - severity: "critico" (losing money or broken: out of goal, spend stopped, no reading), "atencao" (getting worse or near the limit), "info" (good news or context).

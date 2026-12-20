@@ -13,6 +13,8 @@ bus.on("gran", () => { if (current && current.onGran) current.onGran(); else sof
 bus.on("accounts", () => { renderCtrls(); softRerender(); });
 bus.on("reads", softRerender);
 bus.on("health", () => { if (current && current.onHealth) current.onHealth(); else softRerender(); });
+bus.on("round", debounce(() => { if (currentKey === "sync-status" && $("#sy-round")) { const n = document.createElement("div"); setHTML(n, VIEWS["sync-status"].roundCard()); $("#sy-round").replaceWith(n.firstElementChild); const b = $("#sy-round-now"); if (b) b.onclick = () => NS.runRound(); } }, 400));
+bus.on("settings", () => softRerender());
 bus.on("meta:queue", debounce(() => { if (currentKey === "visao-geral" && VIEWS["visao-geral"].meta && $("#ov-meta")) VIEWS["visao-geral"].meta(VIEWS["visao-geral"].data()); }, 300));
 
 (async function boot() {
@@ -30,6 +32,8 @@ bus.on("meta:queue", debounce(() => { if (currentKey === "visao-geral" && VIEWS[
     DB.watch("notes", (list) => { if (list) { ST.notes = list; bus.emit("notes"); } });
     await loadSavedReads();
     wdLoad().catch(() => {});
+    NS.readModes.load().catch(() => {});
+    criLoad().catch(() => {});
     DB.getAll("media").then((m) => { NS.media = Object.fromEntries(m.map((x) => [x.id, x])); }).catch(() => {});
   } else {
     ST.loaded.accounts = true;
@@ -40,6 +44,7 @@ bus.on("meta:queue", debounce(() => { if (currentKey === "visao-geral" && VIEWS[
   if (mcpOk) {
     await refreshHealth();
     await refreshExpired();
+    NS.startRounds().catch((e) => console.error("round", e));
   }
   // Keep "today" fresh while the page is open and visible; nothing runs when it is closed.
   setInterval(() => { if (document.visibilityState === "visible") refreshExpired(); }, 10 * 60000);

@@ -102,7 +102,8 @@ async function wdScan(onProgress) {
   await Promise.allSettled(list.map(async (acc) => {
     try {
       const r = rangeFor(acc, "14d");
-      const [st, perf] = await Promise.all([meta.readStructure(acc, {}), meta.readTree(acc, r, "ad", {})]);
+      // a read-only account does not sync the builder structure: only its metrics
+      const [st, perf] = await Promise.all([acc.access === "ro" ? { campaigns: [], adsets: [], ads: [] } : meta.readStructure(acc, {}), meta.readTree(acc, r, "ad", {})]);
       const perfBy = Object.fromEntries(perf.rows.map((a) => [a.id, a]));
       const ads = perf.rows.map((a) => ({ id: a.id, name: a.name, st: a.effective_status, spend: a.spend || 0, res: resultsOf(a, acc) || 0, adset: a.adset_id }));
       for (const a of st.ads) if (!perfBy[a.id] && ["WITH_ISSUES", "DISAPPROVED"].includes(a.effective_status)) ads.push({ id: a.id, name: a.name, st: a.effective_status, spend: 0, res: 0, adset: a.adset_id });

@@ -56,13 +56,15 @@ function ovRow(d) {
   const r7 = w7 ? resultsOf(w7, acc) : null, r28 = w28 ? resultsOf(w28, acc) : null;
   const c7 = w7 ? div(w7.spend, r7) : null, c28 = w28 ? div(w28.spend, r28) : null;
   const roas7 = w7 && ecom ? div(w7.purchaseValue, w7.spend) : null, roas28 = w28 && ecom ? div(w28.purchaseValue, w28.spend) : null;
+  const ro = acc.access === "ro";
+  const cv = (w) => (w ? NS.convCell(acc, w) : "-");
   const tr = td ? td.row : null;
   const trRes = tr ? resultsOf(tr, acc) : null;
   const busy = isBusy(acc.id);
   const ser = ST.series[acc.id];
   const err = (ST.today[acc.id] && ST.today[acc.id].err) || (ser && ser.err);
   const src = ser && ser.source === "csv" ? h`<span class="chip warn">fonte: CSV manual</span>` : "";
-  const name = h`<a class="acc-name" href="#${NS.accHash(acc)}">${accLabel(acc)}</a>`;
+  const name = h`<a class="acc-name" translate="no" href="#${NS.accHash(acc)}">${accLabel(acc)}</a>`;
   const sub = h`<div class="acc-sub"><span>${acc.domain || ""}</span><span>${acc.client || ""}</span>${src}${busy ? h`<span class="upd spin">lendo</span>` : ""}${err && !busy ? h`<span class="chip bad" title="${err}">erro na última leitura</span>` : ""}</div>`;
   const today = tr ? h`<div class="cell2"><b>${fmt.money(tr.spend, cur)}</b><span class="sub">${fmt.int(trRes)} ${ecom ? "compras" : resLabel(acc, true)} · ${ecom ? "CPA" : costLabel(acc)} ${fmt.money(div(tr.spend, trRes), cur)}${ecom ? ` · ROAS ${fmt.ratio(div(tr.purchaseValue, tr.spend))}` : ""}</span></div>` : h`<span class="muted">-</span>`;
   const st2 = h`<div class="cell2"><span class="sub clamp" style="max-width:240px;text-align:right;color:var(--ink2)" title="${st.reason}">${st.reason}</span>${d.badges.length ? h`<span class="row" style="justify-content:flex-end">${badges(d.badges)}</span>` : ""}</div>`;
@@ -77,8 +79,10 @@ function ovRow(d) {
     <td>${w28 ? fmt.money(w28.spend, cur) : "-"}</td>
     <td class="${costCls(acc, c28)}">${w28 ? fmt.money(c28, cur) : "-"}</td>
     <td class="${roasCls(acc, roas28)}">${ecom && w28 ? fmt.ratio(roas28) : "-"}</td>
+    <td>${cv(w7)}</td>
+    <td>${cv(w28)}</td>
     <td>${st2}</td>
-    <td><a class="btn sm" href="#ad-builder" data-ads="${acc.id}" title="Adicionar novos anúncios">${icon("plus")}Ads</a></td>
+    <td>${ro ? h`<span class="chip warn" title="Acesso só de visualização">Somente leitura</span>` : h`<a class="btn sm" href="#ad-builder" data-ads="${acc.id}" title="Adicionar novos anúncios">${icon("plus")}Ads</a>`}</td>
   </tr>`;
   const card = h`<article class="ovcard ${st.cls}" data-acc="${acc.id}">
     <div class="row"><div style="flex:1">${name}${sub}</div>${pill(st)}</div>
@@ -93,11 +97,31 @@ function ovRow(d) {
     </div>
     <p class="line"><span class="muted">Hoje:</span> ${tr ? `${fmt.money(tr.spend, cur)} · ${fmt.int(trRes)} ${ecom ? "compras" : resLabel(acc, true)} · ${ecom ? "CPA" : costLabel(acc)} ${fmt.money(div(tr.spend, trRes), cur)}` : "-"}</p>
     <p class="line"><span class="muted">28 dias:</span> ${w28 ? `${fmt.money(w28.spend, cur)} · ${ecom ? "CPA" : costLabel(acc)} ${fmt.money(c28, cur)}${ecom ? ` · ROAS ${fmt.ratio(roas28)} · AOV ${fmt.money(div(w28.purchaseValue, w28.purchases), cur)}` : ""}` : "-"}</p>
-    <a class="btn" href="#ad-builder" data-ads="${acc.id}">${icon("plus")}Adicionar novos anúncios</a>
+    <p class="line"><span class="muted">Taxa de conversão:</span> 7d ${cv(w7)} · 28d ${cv(w28)}</p>
+    ${ro ? h`<span class="chip warn">Somente leitura</span>` : h`<a class="btn" href="#ad-builder" data-ads="${acc.id}">${icon("plus")}Adicionar novos anúncios</a>`}
   </article>`;
   return { table, card };
 }
 
+const OV_COLS = () => {
+  const c7 = (d) => (d.w7 ? div(d.w7.spend, resultsOf(d.w7, d.acc)) : null), c28 = (d) => (d.w28 ? div(d.w28.spend, resultsOf(d.w28, d.acc)) : null);
+  const ro = (w, d) => (w && d.acc.type === "ecommerce" ? div(w.purchaseValue, w.spend) : null);
+  return [
+    { k: "name", label: "Conta", lft: true, num: false, get: (d) => accLabel(d.acc) },
+    { k: "today", label: "Hoje (gasto)", get: (d) => (d.td ? d.td.row.spend : null) },
+    { k: "goal", label: "Meta KPI", lft: true, num: false, sort: false, get: () => null },
+    { k: "s7", label: "Gasto 7d", get: (d) => (d.w7 ? d.w7.spend : null) },
+    { k: "r7", label: "Resultados 7d", get: (d) => (d.w7 ? resultsOf(d.w7, d.acc) : null) },
+    { k: "c7", label: "Custo 7d", get: c7 },
+    { k: "roas7", label: "ROAS 7d", get: (d) => ro(d.w7, d), unit: "x" },
+    { k: "s28", label: "Gasto 28d", get: (d) => (d.w28 ? d.w28.spend : null) },
+    { k: "c28", label: "Custo 28d", get: c28 },
+    { k: "roas28", label: "ROAS 28d", get: (d) => ro(d.w28, d), unit: "x" },
+    { k: "cv7", label: "Conv. 7d", get: (d) => (d.w7 ? convOf(d.w7, d.acc).v : null), unit: "%", tip: "compras (ou leads) / LPV x 100" },
+    { k: "cv28", label: "Conv. 28d", get: (d) => (d.w28 ? convOf(d.w28, d.acc).v : null), unit: "%", tip: "compras (ou leads) / LPV x 100" },
+    { k: "status", label: "Status", get: (d) => STATUS_ORDER[d.st.cls] ?? 9 },
+  ];
+};
 view("visao-geral", {
   title: "Visão Geral",
   nav: "dashboard",
@@ -117,13 +141,14 @@ view("visao-geral", {
       <div class="sumcards" id="ov-sum"></div>
       <div class="ovbar">
         <input class="inp" type="search" id="ov-q" placeholder="Buscar por conta, nome no Meta ou domínio" aria-label="Buscar conta" value="${ST.ui.ov.q || ""}">
-        <select class="sel" id="ov-client" aria-label="Cliente">${["all", ...uniq(ST.accounts.map((a) => a.client || "Sem cliente"))].map((c) => h`<option value="${c}" ${ST.ui.ov.client === c ? "selected" : ""}>${c === "all" ? "Todos os clientes" : c}</option>`)}</select>
+        <select class="sel" id="ov-client" aria-label="Grupo">${["all", ...uniq(ST.accounts.map((a) => a.client || "Sem grupo"))].map((c) => h`<option value="${c}" ${ST.ui.ov.client === c ? "selected" : ""}>${c === "all" ? "Todas" : c}</option>`)}</select>
         <select class="sel" id="ov-sort" aria-label="Ordenar">${[["orig", "Ordem original"], ["status", "Pior status primeiro"], ["spend", "Gasto 7d (maior)"], ["cost", "Custo 7d (maior)"], ["roas", "ROAS 7d (menor)"]].map(([k, l]) => h`<option value="${k}" ${ST.ui.ov.sort === k ? "selected" : ""}>${l}</option>`)}</select>
         <span class="spacer"></span>
         <button class="btn" type="button" id="ov-refresh">${icon("refresh")}Atualizar hoje agora</button>
       </div>
+      <div id="ov-tk" data-tk="ov"></div>
       <div class="card ovtable"><div class="scroll"><table class="tbl" id="ov-tbl">
-        <thead><tr><th>Conta</th><th>Hoje</th><th class="lft">Meta KPI</th><th>Gasto 7d</th><th>Resultados 7d</th><th>Custo 7d</th><th>ROAS 7d</th><th>Gasto 28d</th><th>Custo 28d</th><th>ROAS 28d</th><th>Status</th><th><span class="sr">Adicionar anúncios</span></th></tr></thead>
+        <thead id="ov-head"></thead>
         <tbody id="ov-body"></tbody></table></div></div>
       <div class="ovcards" id="ov-cards"></div>
       <details class="how" id="ov-how"><summary>Como a atualização funciona</summary><div>
@@ -135,11 +160,11 @@ view("visao-geral", {
           <li><b>Cache:</b> a última leitura fica salva no seu espaço privado do painel. Ao abrir, ela aparece na hora com o horário e só o que venceu é lido de novo. No máximo 3 leituras ao mesmo tempo. Se o Meta limitar as chamadas, o painel espera 60 segundos e tenta uma vez.</li>
           <li><b>Conta sem leitura:</b> fica cinza com o motivo exato e nunca entra como zero. Ela é conferida de novo a cada abertura e volta sozinha quando o Meta liberar.</li>
         </ul></div></details>
-      <p class="note">Resultados = compras omni nas contas de e-commerce e o evento de resultado de cada conta de serviço (leads, ou aplicações enviadas na JOI). Custo = CPA ou CPL. Conta sem leitura nunca entra como zero.</p>`);
+      <p class="note">Resultados = compras omni nas contas de e-commerce e o evento de resultado de cada conta de serviço (leads, ou aplicações enviadas na JOI). Custo = CPA ou CPL. Taxa de conversão = compras (ou leads) / LPV x 100, ou / cliques no link quando não há LPV, marcado "(cliques)". Conta sem leitura nunca entra como zero.</p>`);
     const q = $("#ov-q");
     q.oninput = debounce(() => { ST.ui.ov.q = q.value; saveUi(); this.rows(); }, 150);
     $("#ov-client").onchange = (e) => { ST.ui.ov.client = e.target.value; saveUi(); this.rows(); };
-    $("#ov-sort").onchange = (e) => { ST.ui.ov.sort = e.target.value; saveUi(); this.rows(); };
+    $("#ov-sort").onchange = (e) => { ST.ui.ov.sort = e.target.value; TK.st("ov").sort = null; saveUi(); this.rows(); };
     $("#ov-refresh").onclick = async (e) => {
       const b = e.currentTarget;
       b.disabled = true;
@@ -167,15 +192,22 @@ view("visao-geral", {
     const lbl = { red: ["Fora da meta", "Vermelho pela regra de cada conta"], yellow: ["Atenção / volume abaixo", "Inclui Dentro do LTV"], green: ["Dentro da meta", "Na meta pela janela de 7 dias"], gray: ["Sem KPI ou sem leitura", "Sem KPI, sem meta, sem gasto, aguardando ou sem leitura"] };
     setHTML($("#ov-sum"), ["red", "yellow", "green", "gray"].map((k) => h`<button type="button" class="sumcard ${k}" data-sum="${k}" aria-pressed="${ov.filter === k}"><span class="n">${counts[k]}</span><span class="l">${lbl[k][0]}</span><span class="d">${lbl[k][1]}</span></button>`).map(String).join(""));
     const ql = (ov.q || "").trim().toLowerCase();
-    let list = all.filter((d) => (ov.client === "all" || (d.acc.client || "Sem cliente") === ov.client) && (!ov.filter || d.st.cls === ov.filter) && (!ql || [accLabel(d.acc), d.acc.metaName, d.acc.domain].some((s) => String(s || "").toLowerCase().includes(ql))));
+    let list = all.filter((d) => (ov.client === "all" || (d.acc.client || "Sem grupo") === ov.client) && (!ov.filter || d.st.cls === ov.filter) && (!ql || [accLabel(d.acc), d.acc.metaName, d.acc.domain].some((s) => String(s || "").toLowerCase().includes(ql))));
     const c7 = (d) => (d.w7 ? div(d.w7.spend, resultsOf(d.w7, d.acc)) : null);
     const r7 = (d) => (d.w7 && d.acc.type === "ecommerce" ? div(d.w7.purchaseValue, d.w7.spend) : null);
     if (ov.sort === "status") list.sort(by((d) => STATUS_ORDER[d.st.cls]));
     else if (ov.sort === "spend") list.sort(by((d) => (d.w7 ? d.w7.spend : null), -1));
     else if (ov.sort === "cost") list.sort(by(c7, -1));
     else if (ov.sort === "roas") list.sort(by(r7, 1));
+    // any column, with range filters, on top of the quick sorts
+    const cols = OV_COLS();
+    const st = TK.st("ov", { sort: null, dir: -1 });
+    TK.use("ov", cols, () => this.rows());
+    list = TK.apply(list, cols, st);
+    setHTML($("#ov-tk"), TK.bar("ov", cols.filter((c) => c.sort !== false), st, { none: "(ordenação rápida acima)" }));
+    setHTML($("#ov-head"), h`<tr>${cols.map((c) => (c.sort === false ? h`<th class="${c.lft ? "lft" : ""}">${c.label}</th>` : TK.th("ov", c, st)))}<th><span class="sr">Adicionar anúncios</span></th></tr>`);
     const rows = list.map(ovRow);
-    setHTML($("#ov-body"), rows.length ? rows.map((r) => String(r.table)).join("") : h`<tr><td colspan="12" class="lft muted">Nenhuma conta com esse filtro.</td></tr>`);
+    setHTML($("#ov-body"), rows.length ? rows.map((r) => String(r.table)).join("") : h`<tr><td colspan="14" class="lft muted">Nenhuma conta com esse filtro.</td></tr>`);
     setHTML($("#ov-cards"), rows.length ? rows.map((r) => String(r.card)).join("") : h`<p class="muted">Nenhuma conta com esse filtro.</p>`);
     this.meta(all);
   },

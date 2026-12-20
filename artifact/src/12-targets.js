@@ -149,10 +149,60 @@ view("targets", {
     setHTML(el, h`<p class="lead-line">Metas de cada conta. Clique numa conta para editar. Salvar recalcula as cores na hora, sem reler o Meta.</p>
       <section class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Conta</th><th class="lft">Tipo</th><th class="lft">Meta</th><th class="lft">Última mudança</th><th>Status</th></tr></thead><tbody>
       ${rows.map(({ a, st }) => { const lst = (a.targetsHistory || []).slice(-1)[0]; return h`<tr class="click" data-tg="${a.id}"><td class="lft"><b>${accLabel(a)}</b><div class="acc-sub">${a.client || ""}</div></td><td class="lft nowrap">${a.type === "ecommerce" ? "E-commerce" : "Lead gen"}</td><td class="lft small">${targetSummary(a)}</td><td class="lft small">${lst ? h`${fmtWhen(lst.at)}<br><span class="muted">${lst.source || ""}</span>` : "-"}</td><td>${pill(st)}</td></tr>`; })}
-      </tbody></table></div></section>`);
+      </tbody></table></div></section>
+      ${this.settingsCard()}`);
     el.onclick = (e) => {
       const r = e.target.closest("[data-tg]");
       if (r) { ST.ui.targets.accId = r.dataset.tg; saveUi(); this.render(el); }
+    };
+    this.bindSettings(el);
+  },
+  // The decisions Gabriel still has to confirm (briefing 19/12, 12): defaults in use, all editable here.
+  settingsCard() {
+    const s = ST.settings;
+    const num = (k, label, hint, unit = "") => h`<div class="fld"><label for="cfg-${k}">${label}${unit ? ` (${unit})` : ""}</label><input class="inp num" id="cfg-${k}" data-cfg="${k}" inputmode="decimal" value="${isNum(s[k]) ? String(s[k]).replace(".", ",") : ""}"><span class="hint">${hint}</span></div>`;
+    return h`<section class="card" id="cfg"><div class="ch"><h3>Configurações (decisões que você ainda vai confirmar)</h3><span class="note">Padrões em uso até você confirmar. Mudar aqui recalcula a tela na hora, sem reler o Meta.</span></div><div class="cb form">
+      <div class="fgrid">
+        <div class="fld"><label for="cfg-attr">1. Janela de atribuição esperada (padrão de todas as contas)</label><select class="sel" id="cfg-attr" data-cfgs="attrExpected">${["1d_view_7d_click", "7d_click", "1d_click", "1d_view_1d_click", "1d_view_7d_click_1d_ev", "7d_view_7d_click"].map((k) => h`<option value="${k}" ${s.attrExpected === k ? "selected" : ""}>${attrPt(k)}</option>`)}</select><span class="hint">O Meta aplica a janela de cada ad set a todas as métricas. O painel mostra a janela real e avisa quando é outra. Cada conta pode ter a sua em Clients.</span></div>
+        ${num("smallLpv", "2. Amostra pequena: LPV mínimo", "Taxa de conversão com menos LPV fica cinza com o selo.")}
+        ${num("smallConv", "2. Amostra pequena: conversões mínimas", "Taxa de conversão com menos conversões fica cinza com o selo.")}
+        ${num("smallSharePct", "2. Amostra pequena: % do gasto", "Linha de URL ou de dia da semana abaixo disso ganha o selo.", "%")}
+        ${num("bestPageSharePct", "3. Melhor página: % mínimo do gasto", "Só concorre a página com pelo menos esse % do gasto do período.", "%")}
+        ${num("bestPageMinConv", "3. Melhor página: conversões mínimas", "Compras no e-commerce, leads no lead gen. Vence pelo KPI da conta.")}
+        ${num("provenMinImpr", "4. Vencedor provado: impressões mínimas", "Só anúncios com pelo menos isso concorrem.")}
+        ${num("provenMinConv", "4. Vencedor provado: conversões mínimas", "Compras no e-commerce, leads no lead gen. Ranking por gasto.")}
+        <div class="fld"><label for="cfg-roas">5. ROAS</label><select class="sel" id="cfg-roas" data-cfgs="roasSource"><option value="calc" ${s.roasSource !== "meta" ? "selected" : ""}>Calculado: valor omni / gasto (igual em todos os níveis)</option><option value="meta" ${s.roasSource === "meta" ? "selected" : ""}>purchase_roas do Meta quando vier</option></select><span class="hint">O outro valor aparece no tooltip.</span></div>
+        <div class="fld"><label for="cfg-verd">Selo de perdedor</label><select class="sel" id="cfg-verd" data-cfgs="showVerdicts"><option value="false" ${!s.showVerdicts ? "selected" : ""}>Sem selo de perdedor (padrão até você definir)</option><option value="true" ${s.showVerdicts ? "selected" : ""}>Mostrar Winner / Watch / Cut da regra antiga</option></select></div>
+        ${num("finalLagHours", "Versão final do dia: horas depois de fechar", "Dia encerrado só aparece depois disso, no fuso da conta.", "h")}
+      </div>
+      <p class="note">6. Metas que faltam: Fair & White, Mitchell Canada, Kiaura e as metas de volume das contas de barco. Edite cada conta na tabela acima.</p>
+      <div class="row"><button class="btn sm" type="button" id="cfg-reset">Voltar aos padrões</button><span class="note" id="cfg-msg"></span></div></div></section>`;
+  },
+  bindSettings(el) {
+    const box = $("#cfg");
+    if (!box) return;
+    const save = debounce(async () => {
+      const ok = await DB.write("settings", null, { ...ST.settings, id: undefined });
+      const m = $("#cfg-msg");
+      if (m) m.textContent = ok ? `salvo ${fmtWhen(Date.now())}` : "Não deu para salvar (sem o armazenamento do painel nesta visualização).";
+      bus.emit("settings");
+    }, 600);
+    box.oninput = (e) => {
+      const k = e.target.dataset.cfg;
+      if (!k) return;
+      const v = parseInput(e.target.value);
+      if (isNum(v) && v >= 0) { ST.settings[k] = v; save(); }
+    };
+    box.onchange = (e) => {
+      const k = e.target.dataset.cfgs;
+      if (!k) return;
+      ST.settings[k] = k === "showVerdicts" ? e.target.value === "true" : e.target.value;
+      save();
+    };
+    $("#cfg-reset").onclick = () => {
+      for (const k of ["attrExpected", "smallLpv", "smallConv", "smallSharePct", "bestPageSharePct", "bestPageMinConv", "provenMinImpr", "provenMinConv", "roasSource", "showVerdicts", "finalLagHours"]) ST.settings[k] = DEFAULT_SETTINGS[k];
+      save();
+      this.render(el);
     };
   },
   onAcc(id) { if (!ST.ui.targets.accId) this.render($("#view")); else if (id === ST.ui.targets.accId) this.pace(ST.byId[id]); },

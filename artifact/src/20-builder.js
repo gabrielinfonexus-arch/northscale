@@ -43,6 +43,7 @@ async function lotsLoad() {
 }
 async function structFor(acc, force) {
   const k = acc.id;
+  if (acc.access === "ro") { B.structErr[k] = "Conta somente leitura: a estrutura do construtor não é lida."; return null; }
   if (B.structure[k] && !force && Date.now() - B.structure[k].at < 3 * 3600000) return B.structure[k];
   if (!B.structure[k]) { const saved = await DB.get("structure", acc.id); if (saved && !force) B.structure[k] = saved; }
   if (B.structure[k] && !force && Date.now() - B.structure[k].at < 3 * 3600000) return B.structure[k];
@@ -81,7 +82,10 @@ const copyOfCreative = (cr) => {
   const link = cr.link_url || ld.link || (vd.call_to_action && vd.call_to_action.value && vd.call_to_action.value.link) || td.link || "";
   return { primary: bodies.slice(0, 5), headlines: titles.slice(0, 5), description: descs[0] || "", url: link, utm: cr.url_tags || "", cta: cr.call_to_action_type || (ld.call_to_action && ld.call_to_action.type) || "" };
 };
-const newLot = (acc) => ({ id: "l" + Date.now().toString(36) + rid(4), acc: acc.id, title: `Lote ${fmtD(localYmd())}`, status: "rascunho", createdAt: Date.now(), updatedAt: Date.now(), step: 1, files: [], aiMode: null, brief: { text: "", link: acc.domain ? "https://" + acc.domain : "", voice: [], copySource: "framework", pasted: "", lang: "English" }, facts: null, analysis: {}, packs: [], creatives: {}, dest: { path: "new_adset", campaignId: "", adsetId: "", copyFromAdset: "", copyFromAd: "", minDaily: {}, budget: {}, urlMode: "keep", url: "", utm: "", cta: "", pageId: "", igId: "", partnership: "", beneficiary: acc.client === "Copper Rock" ? "Copper Rock Marketing" : "", payer: acc.client === "Copper Rock" ? "Copper Rock Marketing" : "" }, flags: [] });
+// Creating a lot for a read-only account is refused here and again in the db layer (DB.write).
+const newLot = (acc) => { if (NS.isReadOnly(acc)) throw { code: "read_only", message: "Conta somente leitura: nenhum lote, construção ou publicação." }; return newLotOf(acc); };
+NS.createLot = (acc) => { const l = newLot(acc); B.lots[l.id] = l; return DB.write("lots", l.id, l).then((ok) => (ok ? l : null)); };
+const newLotOf = (acc) => ({ id: "l" + Date.now().toString(36) + rid(4), acc: acc.id, title: `Lote ${fmtD(localYmd())}`, status: "rascunho", createdAt: Date.now(), updatedAt: Date.now(), step: 1, files: [], aiMode: null, brief: { text: "", link: acc.domain ? "https://" + acc.domain : "", voice: [], copySource: "framework", pasted: "", lang: "English" }, facts: null, analysis: {}, packs: [], creatives: {}, dest: { path: "new_adset", campaignId: "", adsetId: "", copyFromAdset: "", copyFromAd: "", minDaily: {}, budget: {}, urlMode: "keep", url: "", utm: "", cta: "", pageId: "", igId: "", partnership: "", beneficiary: acc.client === "Copper Rock" ? "Copper Rock Marketing" : "", payer: acc.client === "Copper Rock" ? "Copper Rock Marketing" : "" }, flags: [] });
 const groupsOf = (lot) => groupBy(lot.files, (f) => f.groupKey);
 
 // ---------- media helpers (browser only) ----------
@@ -214,6 +218,7 @@ view("ad-builder", {
     if (!acc) { setHTML(el, h`<div class="card"><div class="empty"><h3>Escolha uma conta</h3><p>Use o seletor de conta no topo, ou o botão "+ Ads" da Visão Geral.</p></div></div>`); return; }
     ST.ui.builder = { ...(ST.ui.builder || {}), accId: acc.id };
     ST.ui.accId = acc.id;
+    if (acc.access === "ro") { renderCtrls(); setHTML(el, h`<div class="card"><div class="empty"><h3>${accLabel(acc)}: somente leitura</h3><p>O acesso a esta conta é só de visualização. O construtor não abre para ela: nenhum lote, construção ou publicação. As métricas aparecem normalmente no Dashboard.</p><a class="btn" href="#${NS.accHash(acc)}">Ver a conta</a></div></div>`); return; }
     renderCtrls();
     await lotsLoad();
     const lotId = ST.ui.builder.lotId;
@@ -268,7 +273,7 @@ view("ad-builder", {
     const groups = groupsOf(lot);
     const canUp = !!B.assets;
     setHTML(box, h`
-      <section class="card"><div class="ch"><h3>Criativos</h3><span class="note">Imagens e vídeos até 32 MB por arquivo. Variantes do mesmo criativo (1x1, 4x5, 9x16...) são agrupadas pelo nome.</span></div><div class="cb stack">
+      <section class="card"><div class="ch"><h3>Criativos</h3><span class="note">Imagens e vídeos até 30 MB por arquivo. Variantes do mesmo criativo (1x1, 4x5, 9x16...) são agrupadas pelo nome.</span></div><div class="cb stack">
         ${canUp ? h`<label class="drop" id="dz" style="display:grid;place-items:center;gap:6px;padding:26px;border:2px dashed var(--line2);border-radius:12px;cursor:pointer;text-align:center"><b>Solte os arquivos aqui ou clique para escolher</b><span class="note">JPG, PNG, WebP, GIF, MP4 ou WebM</span><input type="file" id="fi" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" hidden></label>` : h`<div class="warn-box">Só quem pode editar este artifact sobe arquivos (capacidade assets indisponível nesta visualização).</div>`}
         <div id="up-msg" class="note"></div>
         ${Object.keys(groups).length ? h`<div class="grid g3">${Object.entries(groups).map(([gk, fs]) => h`<div class="card flat"><div class="cb stack" style="gap:6px"><b class="small">${fs[0].name.replace(/\.[^.]+$/, "")}</b><span class="note">grupo "${gk}" · ${fs.length} variante(s): ${fs.map((f) => f.ratio).join(", ")}</span>
@@ -299,7 +304,7 @@ view("ad-builder", {
       let n = 0;
       for (const f of files) {
         if (!/^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm))$/.test(f.type)) { toast(`${f.name}: formato não aceito.`, "bad"); continue; }
-        if (f.size > 32 * 1024 * 1024) { toast(`${f.name}: acima de 32 MB.`, "bad"); continue; }
+        if (f.size > 30 * 1024 * 1024) { toast(`${f.name}: acima de 30 MB.`, "bad"); continue; }
         msg.textContent = `Subindo ${f.name} (${fmt.dec(f.size / 1048576, 1)} MB)...`;
         try {
           const info = await mediaInfo(f);

@@ -7,24 +7,36 @@ const META_SERVER = "Facebook MCP - Meta Ads";
 const META_REQ = "pegando as campanhas, ad sets e anúncios direto do meta";
 const READ_TOOLS = ["ads_get_ad_accounts", "ads_get_ad_entities", "ads_get_creatives", "ads_get_ad_videos", "ads_get_ad_images", "ads_get_field_context", "ads_get_ad_account_pages", "ads_get_ig_accounts"];
 
+const ATTR_SENT = ["default"];
+const ATTR_PT = { "1d_click": "1 dia clique", "7d_click": "7 dias clique", "28d_click": "28 dias clique", "1d_view_1d_click": "1 dia clique ou 1 dia visualização", "1d_view_7d_click": "7 dias clique ou 1 dia visualização", "7d_view_7d_click": "7 dias clique ou 7 dias visualização", "1d_view_28d_click": "28 dias clique ou 1 dia visualização", "7d_view_28d_click": "28 dias clique ou 7 dias visualização", "28d_view_28d_click": "28 dias clique ou 28 dias visualização", "1d_click_1d_ev": "1 dia clique ou 1 dia visualização engajada", "1d_view_1d_click_1d_ev": "1 dia clique, 1 dia visualização ou 1 dia visualização engajada", "7d_click_1d_ev": "7 dias clique ou 1 dia visualização engajada", "1d_view_7d_click_1d_ev": "7 dias clique, 1 dia visualização ou 1 dia visualização engajada", multiple: "vários (os ad sets não concordam)", na: "sem janela", custom: "personalizada", skan: "SKAdNetwork", incrementality: "incremental" };
+const attrPt = (v) => (v ? ATTR_PT[v] || v : "-");
+// Which tree read mode worked last per account and level (sorted / active / unsorted), kept in the private db.
+const readModes = (NS.readModes = {
+  map: {},
+  loaded: false,
+  async load() { if (this.loaded || !DB.ok) return; this.loaded = true; const d = await DB.get("readmodes"); if (d && d.map) this.map = { ...d.map, ...this.map }; },
+  get(acc, level) { return this.map[acc + "|" + level] || null; },
+  set(acc, level, mode) { const k = acc + "|" + level; const prev = this.map[k]; if (prev && prev.mode === mode && Date.now() - prev.at < 3600000) return; this.map[k] = { mode, at: Date.now() }; this.save(); },
+  save: debounce(function () { if (DB.ok) DB.write("readmodes", null, { map: readModes.map, at: Date.now() }); }, 3000),
+});
 const F = {
   ecomRow: ["amount_spent", "impressions", "reach", "frequency", "cpp", "clicks", "ctr", "cpc", "cpm", "link_click", "cost_per_link_click", "unique_link_click", "unique_link_clicks_ctr", "outbound_clicks", "outbound_clicks_ctr", "website_ctr", "omni_landing_page_view", "omni_view_content", "omni_add_to_cart", "cost_per_omni_add_to_cart", "omni_initiated_checkout", "cost_per_omni_initiated_checkout", "omni_purchase", "omni_purchase_values", "purchase_roas", "website_purchase_roas", "lead", "media_views", "post_engagement", "page_engagement", "post_reaction", "comment", "post_save", "like"],
   leadRow: ["amount_spent", "impressions", "reach", "frequency", "cpp", "clicks", "ctr", "cpc", "cpm", "link_click", "cost_per_link_click", "unique_link_click", "website_ctr", "outbound_clicks", "omni_landing_page_view", "lead", "post_engagement", "media_views"],
   series: ["amount_spent", "impressions", "clicks", "link_click", "omni_landing_page_view", "omni_view_content", "omni_add_to_cart", "omni_initiated_checkout", "omni_purchase", "omni_purchase_values", "lead"],
-  video: ["video_play_actions", "cost_per_thruplay", "video_avg_time_watched_actions", "video_continuous_2_sec_watched_actions", "video_p25_watched_actions", "video_p50_watched_actions", "video_p75_watched_actions", "video_p95_watched_actions", "video_p100_watched_actions", "video_thruplay_watched_actions"],
+  video: ["video_play_actions", "cost_per_video_view", "cost_per_thruplay", "video_avg_time_watched_actions", "video_continuous_2_sec_watched_actions", "video_p25_watched_actions", "video_p50_watched_actions", "video_p75_watched_actions", "video_p95_watched_actions", "video_p100_watched_actions", "video_thruplay_watched_actions"],
   resultsF: ["results", "result_values", "result_roas", "cost_per_result"],
   creative: ["id", "name", "object_type", "body", "title", "description", "link_url", "url_tags", "call_to_action_type", "asset_feed_spec", "object_story_spec", "effective_object_story_id", "page_id", "instagram_user_id", "thumbnail_url", "image_url", "video_id", "partnership_ad_format", "facebook_branded_content", "instagram_branded_content", "product_set_id"],
 };
 const treeFields = (acc, level) => {
   const ecom = acc.type === "ecommerce";
   const base = level === "ad"
-    ? (ecom ? ["amount_spent", "impressions", "reach", "frequency", "cpm", "clicks", "ctr", "link_click", "cost_per_link_click", "website_ctr", "omni_landing_page_view", "omni_view_content", "omni_add_to_cart", "omni_initiated_checkout", "omni_purchase", "omni_purchase_values", "purchase_roas", "post_engagement"] : ["amount_spent", "impressions", "reach", "frequency", "cpm", "clicks", "ctr", "link_click", "cost_per_link_click", "website_ctr", "omni_landing_page_view", "lead", "post_engagement"])
+    ? (ecom ? ["amount_spent", "impressions", "reach", "frequency", "cpm", "clicks", "ctr", "link_click", "cost_per_link_click", "website_ctr", "unique_link_click", "unique_link_clicks_ctr", "outbound_clicks", "outbound_clicks_ctr", "omni_landing_page_view", "omni_view_content", "omni_add_to_cart", "cost_per_omni_add_to_cart", "omni_initiated_checkout", "cost_per_omni_initiated_checkout", "omni_purchase", "omni_purchase_values", "purchase_roas", "post_engagement", "post_reaction", "comment", "post_save"] : ["amount_spent", "impressions", "reach", "frequency", "cpm", "clicks", "ctr", "link_click", "cost_per_link_click", "website_ctr", "unique_link_click", "outbound_clicks", "omni_landing_page_view", "lead", "post_engagement"])
     : (ecom ? F.ecomRow : F.leadRow);
   const ids = { campaign: ["id", "name", "effective_status", "objective", "daily_budget", "lifetime_budget", "attribution_setting", "post_shares"], adset: ["id", "name", "campaign_id", "effective_status", "daily_budget", "lifetime_budget", "daily_min_spend_target", "attribution_setting", "post_shares"], ad: ["id", "name", "campaign_id", "adset_id", "creative_id", "effective_status", "attribution_setting"] }[level];
   return uniq([...ids, ...base, ...F.resultsF, ...(level === "ad" ? F.video : [])]);
 };
 
-const MAP = { amount_spent: "spend", impressions: "impressions", reach: "reach", frequency: "frequency", cpp: "cpp", clicks: "clicks", ctr: "metaCtr", cpc: "metaCpc", cpm: "metaCpm", link_click: "linkClicks", cost_per_link_click: "metaCpcLink", unique_link_click: "uniqueLinkClicks", unique_link_clicks_ctr: "uniqueCtr", outbound_clicks: "outboundClicks", outbound_clicks_ctr: "outboundCtr", website_ctr: "metaCtrLink", omni_landing_page_view: "lpv", omni_view_content: "viewContent", omni_add_to_cart: "atc", cost_per_omni_add_to_cart: "metaCostAtc", omni_initiated_checkout: "ic", cost_per_omni_initiated_checkout: "metaCostIc", omni_purchase: "purchases", omni_purchase_values: "purchaseValue", purchase_roas: "metaRoas", website_purchase_roas: "webRoas", lead: "leads", media_views: "mediaViews", post_engagement: "postEngagement", page_engagement: "pageEngagement", post_reaction: "postReactions", comment: "comments", post_save: "postSaves", like: "likes", video_play_actions: "videoPlays", video_thruplay_watched_actions: "thruplays", video_p25_watched_actions: "p25", video_p50_watched_actions: "p50", video_p75_watched_actions: "p75", video_p95_watched_actions: "p95", video_p100_watched_actions: "p100", video_avg_time_watched_actions: "avgWatch", video_continuous_2_sec_watched_actions: "cont2s", cost_per_thruplay: "costThruplay", "3_second_video_plays": "plays3s", post_shares: "postShares", daily_budget: "dailyBudget", lifetime_budget: "lifetimeBudget", daily_min_spend_target: "minSpend", result_roas: "resultRoas" };
+const MAP = { amount_spent: "spend", impressions: "impressions", reach: "reach", frequency: "frequency", cpp: "cpp", clicks: "clicks", ctr: "metaCtr", cpc: "metaCpc", cpm: "metaCpm", link_click: "linkClicks", cost_per_link_click: "metaCpcLink", unique_link_click: "uniqueLinkClicks", unique_link_clicks_ctr: "uniqueCtr", outbound_clicks: "outboundClicks", outbound_clicks_ctr: "outboundCtr", website_ctr: "metaCtrLink", omni_landing_page_view: "lpv", omni_view_content: "viewContent", omni_add_to_cart: "atc", cost_per_omni_add_to_cart: "metaCostAtc", omni_initiated_checkout: "ic", cost_per_omni_initiated_checkout: "metaCostIc", omni_purchase: "purchases", omni_purchase_values: "purchaseValue", purchase_roas: "metaRoas", website_purchase_roas: "webRoas", lead: "leads", media_views: "mediaViews", post_engagement: "postEngagement", page_engagement: "pageEngagement", post_reaction: "postReactions", comment: "comments", post_save: "postSaves", like: "likes", video_play_actions: "videoPlays", video_thruplay_watched_actions: "thruplays", video_p25_watched_actions: "p25", video_p50_watched_actions: "p50", video_p75_watched_actions: "p75", video_p95_watched_actions: "p95", video_p100_watched_actions: "p100", video_avg_time_watched_actions: "avgWatch", video_continuous_2_sec_watched_actions: "cont2s", cost_per_thruplay: "costThruplay", cost_per_video_view: "metaCp3s", "3_second_video_plays": "plays3s", post_shares: "postShares", daily_budget: "dailyBudget", lifetime_budget: "lifetimeBudget", daily_min_spend_target: "minSpend", result_roas: "resultRoas" };
 // Counters that, when requested and empty, mean "no events" (0). Video counters stay empty ("-").
 const ZERO = new Set(["spend", "impressions", "clicks", "linkClicks", "lpv", "viewContent", "atc", "ic", "purchases", "purchaseValue", "leads", "outboundClicks", "postEngagement", "mediaViews"]);
 
@@ -35,6 +47,8 @@ function parseRow(r, requested) {
     if (key) o[key] = num(v);
   }
   if (requested) for (const f of requested) { const key = MAP[f]; if (key && ZERO.has(key) && (o[key] === null || o[key] === undefined)) o[key] = 0; }
+  // Ad level has no 3-second plays field: derive it from the cost per 3-second play (rounded to cents by Meta, so approximate).
+  if (!isNum(o.plays3s) && isNum(o.metaCp3s) && o.metaCp3s > 0 && isNum(o.spend) && o.spend > 0) { o.plays3s = Math.round(o.spend / o.metaCp3s); o.plays3sDerived = true; }
   if (r.results && typeof r.results === "object") {
     o.resultIndicator = r.results.indicator || null;
     const vals = Array.isArray(r.results.values) ? r.results.values : null;
@@ -182,8 +196,10 @@ const meta = (NS.meta = {
     }
     return all;
   },
+  // Every insights read names its attribution window: "default" = the ad set's own setting, which Meta applies to
+  // every metric (an extra window would only add entries to results and cost_per_result).
   async entities(acc, args, o = {}) {
-    const input = this.base({ ad_account_id: acc.id, reporting_purpose: ["metric_lookup"], include_additional_context: false, ...args });
+    const input = this.base({ ad_account_id: acc.id, reporting_purpose: ["metric_lookup"], include_additional_context: false, action_attribution_windows: ATTR_SENT, ...args });
     const rows = [];
     let cursor = null, pages = 0;
     const maxPages = o.maxPages ?? 1;
@@ -195,8 +211,9 @@ const meta = (NS.meta = {
       pages++;
       o.storedAt = Math.min(o.storedAt || storedAt, storedAt);
       o.cached = cached;
+      if (cursor && o.deadline && Date.now() > o.deadline) { o.cutByTime = true; break; }
     } while (cursor && pages < maxPages);
-    return { rows, more: !!cursor, storedAt: o.storedAt };
+    return { rows, more: !!cursor, cutByTime: !!o.cutByTime, pages, storedAt: o.storedAt };
   },
   cacheFor(ms, refresh) { return refresh ? { refresh: true, staleTime: ms, gcTime: Math.max(ms, 86400000) } : { staleTime: ms, gcTime: Math.max(ms, 86400000) }; },
   async readToday(acc, o = {}) {
@@ -247,17 +264,40 @@ const meta = (NS.meta = {
     }
     return { row, storedAt: r.storedAt };
   },
+  // Tree of one level for a period, paged to the end. Big accounts can make Meta answer HTTP 500 when sorting by
+  // spend: then read only active objects (still sorted), then unsorted. The mode that worked is kept per account
+  // and level (tried again from the top after a day).
   async readTree(acc, range, level, o = {}) {
-    const limits = { campaign: 30, adset: 100, ad: 200 };
-    const args = { level, fields: treeFields(acc, level), limit: o.limit || limits[level], sort: "amount_spent_descending" };
-    if (range.preset) args.date_preset = range.preset; else args.time_range = JSON.stringify({ since: range.since, until: range.until });
-    if (!o.withZero) args.filtering = [{ field: "amount_spent", operator: "GREATER_THAN", value: ["0"] }];
-    try {
-      return await this.entities(acc, args, { what: `árvore ${level}`, pri: o.pri, maxPages: o.maxPages || 1, cache: this.cacheFor(o.staleMs ?? (range.preset === "today" ? 3600000 : 24 * 3600000), o.refresh) });
-    } catch (e) {
-      if (e && e.kind === "too_large" && args.limit > 50) return this.readTree(acc, range, level, { ...o, limit: Math.floor(args.limit / 2), maxPages: (o.maxPages || 1) * 2 });
-      throw e;
+    const pageSize = { campaign: 100, adset: 200, ad: 200 }[level];
+    const modes = ["sorted", "active", "unsorted"];
+    const saved = readModes.get(acc.id, level);
+    let i = saved && saved.mode !== "sorted" && Date.now() - saved.at < 86400000 ? Math.max(0, modes.indexOf(saved.mode)) : 0;
+    let limit = o.limit || pageSize;
+    let lastErr = null;
+    while (i < modes.length) {
+      const mode = modes[i];
+      const args = { level, fields: treeFields(acc, level), limit };
+      if (mode !== "unsorted") args.sort = "amount_spent_descending";
+      if (range.preset) args.date_preset = range.preset; else args.time_range = JSON.stringify({ since: range.since, until: range.until });
+      const filt = [];
+      if (!o.withZero) filt.push({ field: "amount_spent", operator: "GREATER_THAN", value: ["0"] });
+      if (mode === "active") filt.push({ field: "effective_status", operator: "IN", value: ["ACTIVE"] });
+      if (filt.length) args.filtering = filt;
+      try {
+        const r = await this.entities(acc, args, { what: `árvore ${level}${mode === "active" ? " (só ativos)" : mode === "unsorted" ? " (sem ordenação)" : ""}`, pri: o.pri, maxPages: o.maxPages ?? 30, deadline: Date.now() + (o.budgetMs ?? 90000), cache: this.cacheFor(o.staleMs ?? (range.preset === "today" ? 3600000 : 24 * 3600000), o.refresh) });
+        if (mode === "unsorted") r.rows.sort(by((x) => x.spend || 0, -1));
+        r.mode = mode;
+        readModes.set(acc.id, level, mode);
+        return r;
+      } catch (e) {
+        if (e && (e.kind === "auth" || e.kind === "rate")) throw e;
+        if (e && e.kind === "too_large" && limit > 25) { limit = Math.floor(limit / 2); continue; }
+        lastErr = e;
+        i++;
+        limit = o.limit || pageSize;
+      }
     }
+    throw lastErr || { kind: "tool", message: "Falha ao ler" };
   },
   async readStructure(acc, o = {}) {
     const c = this.cacheFor(o.staleMs ?? 3 * 3600000, o.refresh);
@@ -270,9 +310,16 @@ const meta = (NS.meta = {
   },
   async readCreatives(ids, o = {}) {
     const out = [];
-    for (let i = 0; i < ids.length; i += 100) {
-      const { payload } = await this.call("ads_get_creatives", this.base({ creative_ids: ids.slice(i, i + 100), fields: o.fields || F.creative }), { what: "criativos", acc: o.acc, pri: o.pri, cache: this.cacheFor(o.staleMs ?? 3 * 3600000, o.refresh) });
-      for (const c of payload.ad_creatives || []) out.push(c);
+    const size = o.batch || 50;
+    for (let i = 0; i < ids.length; i += size) {
+      const chunk = ids.slice(i, i + size);
+      try {
+        const { payload } = await this.call("ads_get_creatives", this.base({ creative_ids: chunk, fields: o.fields || F.creative }), { what: o.what || "criativos", acc: o.acc, pri: o.pri, cache: this.cacheFor(o.staleMs ?? 3 * 3600000, o.refresh) });
+        for (const c of payload.ad_creatives || []) out.push(c);
+      } catch (e) {
+        if (e && e.kind === "too_large" && chunk.length > 5) { out.push(...(await this.readCreatives(chunk, { ...o, batch: Math.ceil(chunk.length / 2) }))); continue; }
+        throw e;
+      }
     }
     return out;
   },
@@ -309,4 +356,4 @@ NS.connectors = {
   other: { label: "Other Revenue", live: false },
   northbeam: { label: "Northbeam / atribuição", live: false },
 };
-Object.assign(NS, { META_SERVER, READ_TOOLS, parseRow, seriesDays, treeFields, F });
+Object.assign(NS, { META_SERVER, READ_TOOLS, parseRow, seriesDays, treeFields, F, ATTR_SENT, attrPt });

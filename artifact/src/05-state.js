@@ -1,7 +1,8 @@
 /* App state: configured accounts, last reads (kept in the private db so the screen opens with
    the last numbers at once), UI state (restored on reload), periods and the refresh scheduler. */
 
-const DEFAULT_SETTINGS = { thresholdPct: 2, todayStaleMin: 60, smallSampleResults: 3, smallSampleSpendX: 1, newShareMin: 20 };
+// Defaults of the decisions Gabriel still has to confirm (briefing 19/12): all editable in Targets > Configurações.
+const DEFAULT_SETTINGS = { thresholdPct: 2, todayStaleMin: 60, smallSampleResults: 3, smallSampleSpendX: 1, newShareMin: 20, finalLagHours: 3, smallLpv: 100, smallConv: 5, smallSharePct: 3, bestPageSharePct: 3, bestPageMinConv: 10, provenMinImpr: 1000, provenMinConv: 10, roasSource: "calc", attrExpected: "1d_view_7d_click", showVerdicts: false, roundHours: 3 };
 const ST = (NS.ST = {
   accounts: [],
   byId: {},
@@ -29,12 +30,15 @@ const saveUi = () => {
 
 // ---------- accounts ----------
 const accLabel = (a) => a.display || a.metaName || a.id;
+// Access mode per account: "rw" (default) or "ro" (view only). Read-only accounts read metrics like any other,
+// but nothing is created, built or published for them.
+NS.isReadOnly = (accOrId) => { const a = typeof accOrId === "string" ? ST.byId[accOrId] : accOrId; return !!a && a.access === "ro"; };
 const accSlug = (a) => {
   const s = slug(accLabel(a));
   const clash = ST.accounts.some((b) => b.id !== a.id && slug(accLabel(b)) === s);
   return clash ? `${s}-${a.id.slice(-4)}` : s;
 };
-const accByHash = (hash) => ST.accounts.find((a) => "conta-" + accSlug(a) === hash) || null;
+const accByHash = (hash) => { const base = String(hash || "").split("--")[0]; return ST.accounts.find((a) => "conta-" + accSlug(a) === base) || null; };
 const setAccounts = (list) => {
   ST.accounts = (list || []).filter((a) => a && a.id && a.active !== false).sort(by((a) => a.order ?? 999)).map((a) => ({ type: "leadgen", currency: "USD", targets: {}, ...a }));
   ST.allAccounts = (list || []).filter((a) => a && a.id);
@@ -43,7 +47,20 @@ const setAccounts = (list) => {
   bus.emit("accounts");
 };
 const tzOf = (acc) => acc.timezone || ST.today[acc.id]?.tz || null;
-const yday = (acc) => yesterdayIn(tzOf(acc) || SP);
+// A closed day is shown only in its final version: read after the day closes in the account's time zone plus
+// a few hours of consolidation (default 3). lastFinal = the last day with a final version; windows end there.
+const hoursIntoDay = (tz) => {
+  const p = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(new Date());
+  const g = (t) => Number((p.find((x) => x.type === t) || {}).value || 0);
+  return g("hour") + g("minute") / 60;
+};
+const lastFinal = (acc) => {
+  const tz = tzOf(acc) || SP;
+  const y = yesterdayIn(tz);
+  return hoursIntoDay(tz) >= (ST.settings.finalLagHours ?? 3) ? y : addDays(y, -1);
+};
+const finalAt = (acc) => `${String(ST.settings.finalLagHours ?? 3).padStart(2, "0")}:00`;
+const yday = lastFinal; // every "complete days up to" window ends at the last final day
 const healthOf = (acc) => ST.health[acc.id] || null;
 const readability = (acc) => {
   const hl = healthOf(acc);
@@ -67,9 +84,14 @@ const PERIODS = [
 ];
 const SERIES_DAYS = 180; // 90 days + room to compare 90 against the 90 before
 const rangeFor = (acc, key = ST.ui.period, custom = ST.ui.custom) => {
-  const y = yday(acc);
-  if (key === "today") { const t = todayIn(tzOf(acc) || SP); return { key, label: "Hoje", since: t, until: t, preset: "today", partial: true }; }
-  if (key === "custom" && custom && custom.since && custom.until) return { key, label: `${fmtD(custom.since)} a ${fmtD(custom.until)}`, since: custom.since, until: custom.until };
+  const y = lastFinal(acc);
+  const tz = tzOf(acc) || SP;
+  if (key === "today") { const t = todayIn(tz); return { key, label: "Hoje", since: t, until: t, preset: "today", partial: true }; }
+  if (key === "yesterday") { const yy = yesterdayIn(tz); return { key, label: "Ontem", since: yy, until: yy, pending: yy > y }; }
+  if (key === "custom" && custom && custom.since && custom.until) {
+    const until = custom.until > y ? y : custom.until;
+    return { key, label: `${fmtD(custom.since)} a ${fmtD(until)}`, since: custom.since, until, clamped: until !== custom.until, pending: custom.since > until };
+  }
   const p = PERIODS.find((x) => x.k === key) || PERIODS[2];
   return { key: p.k, label: p.label, since: addDays(y, -(p.days - 1)), until: y };
 };
@@ -81,7 +103,9 @@ const shiftYear = (s, n) => {
   return tYmd(dt.getTime());
 };
 const cmpRangeFor = (acc, r, mode = ST.ui.cmp, custom = ST.ui.cmpCustom) => {
-  if (!r || mode === "none" || r.preset === "today") return null;
+  if (!r || mode === "none" || r.pending) return null;
+  // Today (partial) compares with yesterday complete, only once yesterday is final.
+  if (r.preset === "today") { const yy = rangeFor(acc, "yesterday"); return yy.pending ? null : { key: "yday", label: "Ontem completo", since: yy.since, until: yy.until }; }
   const len = daysBetween(r.since, r.until) + 1;
   if (mode === "yoy") return { key: "yoy", label: "Mesmo período do ano passado", since: shiftYear(r.since, -1), until: shiftYear(r.until, -1) };
   if (mode === "custom" && custom && custom.since && custom.until) return { key: "cmpc", label: `${fmtD(custom.since)} a ${fmtD(custom.until)}`, since: custom.since, until: custom.until };
@@ -99,7 +123,7 @@ const daysIn = (acc, since, until) => {
 };
 // Totals of a range for an account: series for complete days, today snapshot, or a range read.
 const totalsFor = (acc, r) => {
-  if (!r) return null;
+  if (!r || r.pending) return null;
   if (r.preset === "today") {
     const td = ST.today[acc.id];
     if (!td || td.date !== r.since) return null;
@@ -117,7 +141,7 @@ const totalsFor = (acc, r) => {
 };
 const win = (acc, days) => {
   const ser = ST.series[acc.id];
-  const y = yday(acc);
+  const y = lastFinal(acc);
   const r = { since: addDays(y, -(days - 1)), until: y };
   if (!seriesCovers(ser, r)) return null;
   return sumRows(daysIn(acc, r.since, r.until));
@@ -198,12 +222,12 @@ async function readToday(acc, o = {}) {
 async function readSeries(acc, o = {}) {
   if (readability(acc).ok !== true) return;
   if (!tzOf(acc)) await readToday(acc, o);
-  const until = yday(acc);
+  const until = lastFinal(acc);
   const since = addDays(until, -(SERIES_DAYS - 1));
   mark(acc.id, "series", true);
   try {
     const rows = await meta.readSeries(acc, since, until, o);
-    const doc = { since, through: until, rows, fetchedAt: Date.now(), tz: tzOf(acc), currency: acc.currency, source: "meta", mode: acc.resultEvent?.mode || "default" };
+    const doc = { since, through: until, rows, fetchedAt: Date.now(), tz: tzOf(acc), currency: acc.currency, source: "meta", mode: acc.resultEvent?.mode || "default", final: true };
     ST.series[acc.id] = doc;
     DB.write("series", acc.id, doc);
   } catch (e) {
@@ -215,6 +239,7 @@ async function readSeries(acc, o = {}) {
 }
 async function readRange(acc, r, o = {}) {
   if (readability(acc).ok !== true) return;
+  if (r.pending || (!r.preset && r.until > lastFinal(acc))) return; // a closed day is read only in its final version
   const key = acc.id + "|" + rangeKey(r);
   mark(acc.id, "range:" + rangeKey(r), true);
   try {
@@ -234,8 +259,11 @@ const seriesStale = (acc) => {
   if (s && s.source === "csv") return false;
   if (!s || !s.rows) return true;
   if ((s.mode || "default") !== (acc.resultEvent?.mode || "default")) return true;
-  return s.through < yday(acc);
+  if (!s.final) return true; // read before the final-version rule: may hold a partial closed day
+  return s.through < lastFinal(acc);
 };
+// A recent closed period opened on another day is read again in the background (late attribution).
+const readOnOtherDay = (acc, ts) => !!ts && dayIn(ts, tzOf(acc) || SP) !== todayIn(tzOf(acc) || SP);
 const todayStale = (acc) => {
   const t = ST.today[acc.id];
   if (!t || !t.row || t.date !== todayIn(tzOf(acc) || SP)) return true;
@@ -264,4 +292,4 @@ async function forceAccount(acc) {
   bus.emit("acc", acc.id);
 }
 
-Object.assign(NS, { ST, saveUi, accLabel, accSlug, accByHash, setAccounts, tzOf, yday, readability, PERIODS, rangeFor, cmpRangeFor, rangeKey, totalsFor, daysIn, win, statusOf, readToday, readSeries, readRange, refreshExpired, refreshHealth, forceAccount, loadSavedReads, isBusy, mark, SERIES_DAYS, DEFAULT_SETTINGS });
+Object.assign(NS, { ST, saveUi, accLabel, accSlug, accByHash, setAccounts, tzOf, yday, lastFinal, finalAt, hoursIntoDay, readOnOtherDay, readability, PERIODS, rangeFor, cmpRangeFor, rangeKey, totalsFor, daysIn, win, statusOf, readToday, readSeries, readRange, refreshExpired, refreshHealth, forceAccount, loadSavedReads, isBusy, mark, SERIES_DAYS, DEFAULT_SETTINGS });

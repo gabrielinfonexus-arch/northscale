@@ -73,7 +73,7 @@ function statusFor(acc, w, ctx = {}) {
       return S("red", "Fora da meta", `CPA ${m(cpa)} acima de 1,25x o alvo ${m(t.cpaTarget)}`, rule);
     }
     case "ecom_none":
-      return S("gray", "Sem meta", "Breakeven não definido - edite as metas da conta", rule);
+      return { ...S("gray", "Sem meta", "Breakeven não definido - edite as metas da conta", rule), neutral: true };
     case "lead_cpl": {
       const tg = t.cplTarget;
       if (res === 0) {
@@ -94,7 +94,7 @@ function statusFor(acc, w, ctx = {}) {
       return S("red", "Volume abaixo", `${fmt.int(res)} ${resLabel(acc, true)} em 7 dias, abaixo de 70% da meta (${vg.how})`, rule);
     }
     default:
-      return S("gray", "Sem KPI", "Sem meta de CPL ou volume definida", rule);
+      return { ...S("gray", "Sem KPI", "Sem meta de CPL ou volume definida", rule), neutral: true };
   }
 }
 

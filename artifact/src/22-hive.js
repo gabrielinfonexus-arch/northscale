@@ -20,7 +20,7 @@ const hvPrompt = (chat) => {
   const now = Date.now();
   const sc = chat.scope && chat.scope !== "all" && ST.byId[chat.scope] ? ST.byId[chat.scope] : null;
   return `You are Hive-Mind, the analyst inside the NorthScale Dashboard of Gabriel (growth strategist and co-founder of NorthScale). Today is ${fmtWhen(now)} in São Paulo time. Each account has its own time zone: the tools resolve "ontem", "7 dias" etc. as complete days in that zone.
-Scope of this conversation: ${sc ? `only the account ${accLabel(sc)} (id ${sc.id}). Answer about it unless Gabriel asks about another one.` : "all accounts."}
+${NS.I18N && NS.I18N.lang === "en" ? "Gabriel set the dashboard to English: answer in English (this overrides the Portuguese rule below), keeping account, campaign and ad names as they are.\n" : ""}Scope of this conversation: ${sc ? `only the account ${accLabel(sc)} (id ${sc.id}). Answer about it unless Gabriel asks about another one.` : "all accounts."}
 ${AI_RULES}
 TOOLS
 - Use the tools for every number. Call listar_contas when you need goals or status of several accounts. Prefer one good call to many.

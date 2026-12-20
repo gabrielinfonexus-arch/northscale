@@ -42,6 +42,9 @@ const DB = (NS.DB = {
   // One write at a time per document; a burst keeps only the latest body.
   write(name, id, data, mode = "set") {
     if (!this.ok || this.readOnly) return Promise.resolve(false);
+    // A read-only account (view access only, e.g. Kiaura) never gets a lot, a build or a publish: refused here,
+    // in the data layer every screen and the AI go through, not only by hiding the button.
+    if (name === "lots" && data && NS.isReadOnly && NS.isReadOnly(data.acc)) { console.warn("lote recusado: conta somente leitura", data.acc); return Promise.resolve(false); }
     const ref = id ? this.ref(name, id) : this.single(name);
     const path = ref.path;
     this.pending.set(path, { data, mode, ref });

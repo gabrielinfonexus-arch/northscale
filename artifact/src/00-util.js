@@ -56,7 +56,8 @@ const safeUrl = (u) => (typeof u === "string" && /^https:\/\//i.test(u) ? u : nu
 const setHTML = (el, html) => { if (el) el.innerHTML = String(html); };
 
 // ---------- Numbers ----------
-const LOC = "pt-BR";
+// Interface language PT (default) or EN: numbers and dates follow it (names, URLs and copy are never translated).
+let LOC = (() => { try { return (JSON.parse(localStorage.getItem("ns.ui.v1")) || {}).lang === "en" ? "en-US" : "pt-BR"; } catch { return "pt-BR"; } })();
 const nfc = new Map();
 const nf = (o) => {
   const k = JSON.stringify(o);
@@ -108,6 +109,7 @@ const addDays = (s, n) => tYmd(ymdT(s) + n * DAY);
 const daysBetween = (a, b) => Math.round((ymdT(b) - ymdT(a)) / DAY); // b - a
 const localYmd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const dtfc = new Map();
+NS.setLocale = (l) => { LOC = l; nfc.clear(); dtfc.clear(); };
 const dtf = (o) => {
   const k = JSON.stringify(o);
   if (!dtfc.has(k)) dtfc.set(k, new Intl.DateTimeFormat(o.locale || LOC, o));
@@ -121,6 +123,9 @@ const todayIn = (tz) => {
   }
 };
 const yesterdayIn = (tz) => addDays(todayIn(tz), -1);
+// The calendar day (YYYY-MM-DD) and the clock (HH:MM) of a timestamp in a time zone.
+const dayIn = (ms, tz) => { try { return dtf({ locale: "en-CA", timeZone: tz || undefined, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms)); } catch { return localYmd(new Date(ms)); } };
+const timeIn = (ms, tz) => (isNum(ms) ? dtf({ timeZone: tz || undefined, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ms)) : "-");
 const SP = "America/Sao_Paulo";
 const fmtD = (s, o = { day: "2-digit", month: "2-digit" }) => (s ? dtf({ ...o, timeZone: "UTC" }).format(new Date(ymdT(s))) : "-");
 const fmtDLong = (s) => fmtD(s, { day: "2-digit", month: "2-digit", year: "numeric" });
